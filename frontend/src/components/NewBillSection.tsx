@@ -79,7 +79,7 @@ export function NewBillSection({
   const [selectedTines, setSelectedTines] = useState(existingSession?.selectedTines || '9');
   const [customerName, setCustomerName] = useState(existingSession?.customerName || '');
   const [customerPhone, setCustomerPhone] = useState(existingSession?.customerPhone || '');
-  const [driverName, setDriverName] = useState(existingSession?.driverName || currentUser?.name || 'Muthu');
+  const [driverName, setDriverName] = useState(existingSession?.driverName || currentUser?.name || 'Operator');
   const [hourlyRate, setHourlyRate] = useState<number>(existingSession?.hourlyRate || 900);
   const [season, setSeason] = useState(existingSession?.season || 'Samba (Main Season)');
   const [location, setLocation] = useState(existingSession?.location || '');
@@ -223,7 +223,7 @@ export function NewBillSection({
         setHourlyRate(session.hourlyRate || 900);
         setSeason(session.season || 'Samba (Main Season)');
         setLocation(session.location || '');
-        setDriverName(session.driverName || currentUser?.name || 'Muthu');
+        setDriverName(session.driverName || currentUser?.name || 'Operator');
         setFieldNotes(session.fieldNotes || '');
         setPaymentStatus(session.paymentStatus || 'Pending');
         if (session.autoSendCustomer !== undefined) setAutoSendCustomer(session.autoSendCustomer);

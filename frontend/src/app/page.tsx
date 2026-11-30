@@ -166,8 +166,8 @@ export default function Home() {
   });
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [user, setUser] = useState<User>({
-    name: 'Muthu',
-    email: 'muthu.driver@agri.in',
+    name: 'Agri Operator',
+    email: 'operator@agriapp.in',
     role: 'Driver',
     phone: '+91 94433 11223',
     tractorModel: 'Mahindra 575 DI Sarpanch',

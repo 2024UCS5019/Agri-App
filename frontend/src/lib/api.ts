@@ -110,9 +110,14 @@ export const authAPI = {
       }
 
       // 2. Demo credentials check
-      if (email.toLowerCase() === 'muthu.driver@agri.in' && (password === 'password123' || password === '123456')) {
+      if (
+        (email.toLowerCase() === 'operator.driver@agri.in' ||
+          email.toLowerCase() === 'operator@agri.in' ||
+          email.toLowerCase() === 'driver@agri.in') &&
+        (password === 'password123' || password === '123456')
+      ) {
         const defaultUser: User = {
-          name: 'Muthu',
+          name: 'Operator',
           email,
           role: 'Driver',
           phone: '+91 94433 11223',
@@ -212,8 +217,8 @@ export const authAPI = {
       return result;
     } catch {
       const current = getLocalSession() || {
-        name: 'Muthu',
-        email: 'muthu.driver@agrifleet.in',
+        name: 'Operator',
+        email: 'operator@agrifleet.in',
         role: 'Driver',
       };
       const updated = { ...current, ...data };
@@ -380,7 +385,7 @@ function getLocalBills(): Bill[] {
       billId: '#INV-89101',
       customerName: 'Ramesh Kumar',
       customerPhone: '+91 94433 11223',
-      driverName: 'Muthu',
+      driverName: 'Karthik Raja',
       workType: 'Rotavator',
       variant: '',
       durationSecs: 7800,
@@ -396,7 +401,7 @@ function getLocalBills(): Bill[] {
       billId: '#INV-89102',
       customerName: 'Murugan G',
       customerPhone: '+91 98421 55678',
-      driverName: 'Muthu',
+      driverName: 'Karthik Raja',
       workType: 'Spring Cultivator',
       variant: '9 Tines',
       durationSecs: 10800,
@@ -412,7 +417,7 @@ function getLocalBills(): Bill[] {
       billId: '#INV-89103',
       customerName: 'Senthil Farm',
       customerPhone: '+91 97500 88990',
-      driverName: 'Muthu',
+      driverName: 'Karthik Raja',
       workType: 'Disc Cultivator',
       variant: '',
       durationSecs: 5400,
@@ -428,7 +433,7 @@ function getLocalBills(): Bill[] {
       billId: '#INV-89104',
       customerName: 'Kavitha S',
       customerPhone: '+91 94871 22334',
-      driverName: 'Muthu',
+      driverName: 'Karthik Raja',
       workType: 'Harvest',
       variant: '',
       durationSecs: 14400,
@@ -531,7 +536,7 @@ const DEFAULT_DRIVERS: Driver[] = [
   {
     _id: 'drv_101',
     id: 'drv_101',
-    name: 'Muthu Kumar',
+    name: 'Karthik Raja',
     phone: '+91 94433 11223',
     licenseNumber: 'TN-28-2022-0098234',
     assignedTractor: 'Mahindra 575 DI (45 HP)',
@@ -773,7 +778,7 @@ export const setLocalTractorConfig = (config: ActiveTractorConfig) => {
 
 // ── Tractor Service & Customer Description Branding (Owner Configured) ──
 export const DEFAULT_TRACTOR_SERVICE_CONFIG: TractorServiceConfig = {
-  serviceName: 'Muthu Tractor Fleet',
+  serviceName: 'Agri-App Tractor Fleet',
   tagline: 'Agricultural Machinery, Cultivation & Harvest Operations',
   phone: '+91 94433 88123',
   location: 'Tamil Nadu, India',

@@ -42,8 +42,8 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({
 }) => {
   const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
-  const [name, setName] = useState(user.name || 'Muthu');
-  const [email, setEmail] = useState(user.email || 'muthu.driver@agri.in');
+  const [name, setName] = useState(user.name || 'Agri Operator');
+  const [email, setEmail] = useState(user.email || 'operator@agriapp.in');
   const [phone, setPhone] = useState(user.phone || '+91 94433 11223');
   const [tractorModel, setTractorModel] = useState(user.tractorModel || 'Mahindra 575 DI Sarpanch');
   const [licenseNumber, setLicenseNumber] = useState(user.licenseNumber || 'TN-28-2022-0098234');
@@ -288,7 +288,7 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({
                   </div>
                 ) : (
                   <span className="text-xs text-slate-400 dark:text-neutral-500">
-                    Muthu Tractor Cloud Network
+                    Agri-App Cloud Network
                   </span>
                 )}
 

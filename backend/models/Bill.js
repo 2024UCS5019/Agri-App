@@ -24,7 +24,7 @@ const billSchema = new mongoose.Schema({
   },
   driverName: {
     type: String,
-    default: 'Muthu'
+    default: 'Operator'
   },
   workType: {
     type: String,

@@ -109,7 +109,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
   const isOwner = currentUser?.role === 'Owner';
 
   // Tractor Service Name & Customer Description Branding (Owner Only)
-  const [serviceName, setServiceName] = useState<string>('Muthu Tractor Fleet');
+  const [serviceName, setServiceName] = useState<string>('Agri-App Tractor Fleet');
   const [tagline, setTagline] = useState<string>('Agricultural Machinery, Cultivation & Harvest Operations');
   const [servicePhone, setServicePhone] = useState<string>('+91 94433 88123');
   const [serviceLocation, setServiceLocation] = useState<string>('Tamil Nadu, India');
@@ -282,7 +282,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
     }
 
     const updatedConfig: TractorServiceConfig = {
-      serviceName: serviceName.trim() || 'Muthu Tractor Fleet',
+      serviceName: serviceName.trim() || 'Agri-App Tractor Fleet',
       tagline: tagline.trim() || 'Agricultural Machinery, Cultivation & Harvest Operations',
       phone: servicePhone.trim() || '+91 94433 88123',
       location: serviceLocation.trim() || 'Tamil Nadu, India',
@@ -732,7 +732,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 disabled={!isOwner}
                 value={serviceName}
                 onChange={(e) => setServiceName(e.target.value)}
-                placeholder="e.g. Muthu Tractor Fleet / Logesh Agro Services"
+                placeholder="e.g. Agri-App Tractor Fleet / Agro Services"
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white font-sora font-bold outline-none focus:border-emerald-500 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
@@ -1098,7 +1098,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-sora font-extrabold text-base flex items-center justify-center shadow-xs shrink-0">
-              {(currentUser?.name || 'Muthu').charAt(0).toUpperCase()}
+              {(currentUser?.name || 'Operator').charAt(0).toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-2">

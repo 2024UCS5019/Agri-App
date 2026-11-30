@@ -64,7 +64,7 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ stats }) => 
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold tracking-wide uppercase mb-2">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse" />
-            Muthu Fleet Telemetry
+            Agri-App Fleet Telemetry
           </div>
           <h2 className="text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             {t.analyticsTitle}

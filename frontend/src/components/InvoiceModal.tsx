@@ -126,7 +126,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ bill, onClose }) => 
               <Tractor className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight uppercase print:text-black">
-              {serviceConfig.serviceName || 'MUTHU AGRI TRACTOR SERVICES'}
+              {serviceConfig.serviceName || 'AGRI-APP TRACTOR SERVICES'}
             </h3>
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-neutral-400 mt-0.5 print:text-gray-600">
               {serviceConfig.tagline || 'High Precision Agricultural Cultivation & Machinery'}
@@ -268,7 +268,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ bill, onClose }) => 
             <div className="text-right">
               <div className="w-24 sm:w-28 border-b border-slate-300 dark:border-white/20 mb-1 ml-auto print:border-gray-400" />
               <p className="font-semibold text-slate-800 dark:text-neutral-300 print:text-black">{t.authorizedDriver}</p>
-              <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium">{bill.driverName || 'Muthu'}</p>
+              <p className="text-[10px] text-slate-500 dark:text-neutral-400 font-medium">{bill.driverName || 'Operator'}</p>
             </div>
           </div>
         </div>

@@ -84,10 +84,10 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
     }
     return {
       title: '⛽ Fleet Diesel Optimization & Cost Intelligence',
-      summary: 'Telemetry analysis across your active tractor fleet projects a 14% diesel conservation rate when operators sustain 1,600–1,750 RPM on 2nd Low gear. Operator Muthu benchmarks elite fuel economy at 3.65 L/hr.',
+      summary: 'Telemetry analysis across your active tractor fleet projects a 14% diesel conservation rate when operators sustain 1,600–1,750 RPM on 2nd Low gear. Lead Operator benchmarks elite fuel economy at 3.65 L/hr.',
       financialImpact: 'Saving ₹4,200/mo per tractor',
       fuelTarget: '3.70 L/hr Fleet Goal',
-      bestOperator: 'Muthu Kumar (Eco Benchmark)',
+      bestOperator: 'Karthik Raja (Eco Benchmark)',
       machineryHealth: 'Optimal • Zero Injector Wear',
       confidenceScore: 99.4,
       timestamp: 'LIVE SYNTHESIS',

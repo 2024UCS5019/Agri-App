@@ -746,8 +746,7 @@ export function ManualBillSection({
                         {d.assignedTractor} • {d.status}
                       </option>
                     ))}
-                    <option value="Muthu">Mahindra 575 DI (Muthu)</option>
-                    <option value="Logesh M">Driver Logesh M</option>
+                    <option value="Primary Driver">Mahindra 575 DI (Primary Tractor)</option>
                   </datalist>
                 </div>
                 {currentUser?.role === 'Driver' && (

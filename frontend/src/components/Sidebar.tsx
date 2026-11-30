@@ -62,7 +62,7 @@ export function Sidebar({
 
   const effectiveUser = currentUser || user;
   const isOwner = effectiveUser?.role === 'Owner';
-  const displayName = effectiveUser?.name || 'Muthu';
+  const displayName = effectiveUser?.name || 'Operator';
   const displayRole = isOwner ? t.fleetOwner : t.tractorDriver;
   const initial = displayName.charAt(0).toUpperCase();
 

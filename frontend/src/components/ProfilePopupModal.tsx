@@ -146,7 +146,7 @@ export const ProfilePopupModal: React.FC<ProfilePopupModalProps> = ({
               <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-[11px] text-slate-500 dark:text-neutral-400">
                 <span className="flex items-center gap-1 truncate">
                   <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span className="truncate">{user.email || 'muthu.driver@agri.in'}</span>
+                  <span className="truncate">{user.email || 'operator@agriapp.in'}</span>
                 </span>
                 <span className="hidden sm:inline-block text-slate-300 dark:text-neutral-700">•</span>
                 <span className="flex items-center gap-1 shrink-0">

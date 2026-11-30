@@ -242,7 +242,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Muthu Selvam"
+                      placeholder="e.g. Ramesh Kumar"
                       required
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-300 dark:border-white/10 focus:border-emerald-500 text-slate-900 dark:text-white text-xs outline-none transition-all placeholder-slate-400 dark:placeholder-neutral-500"
                     />
@@ -289,7 +289,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="muthu.driver@agri.in"
+                  placeholder="operator@agriapp.in"
                   required
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-300 dark:border-white/10 focus:border-emerald-500 text-slate-900 dark:text-white text-xs outline-none transition-all placeholder-slate-400 dark:placeholder-neutral-500"
                 />
@@ -391,7 +391,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
       {/* Footer */}
       <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-4 text-center text-xs text-slate-500 dark:text-neutral-400">
-        Muthu Tractor Cloud Network • Fleet Edition
+        Agri-App Cloud Network • Fleet Edition
       </footer>
 
       {/* Device-Aware Secure Google Account Chooser */}
