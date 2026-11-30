@@ -139,7 +139,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       <div className="absolute bottom-[-100px] left-[-100px] w-[400px] h-[400px] bg-teal-500/5 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Top Header */}
-      <header className="relative z-30 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
+      <header className="relative z-50 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <AnimatedTractorLogo size="sm" showGlow={false} />
           <div>
@@ -172,7 +172,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       </header>
 
       {/* Main Login Card */}
-      <main className="relative z-10 w-full max-w-md mx-auto px-4 py-8">
+      <main className="relative z-0 w-full max-w-md mx-auto px-4 py-8">
         <div className="relative rounded-3xl bg-white dark:bg-neutral-900/90 border border-slate-200 dark:border-white/10 shadow-2xl backdrop-blur-xl p-6 sm:p-8 space-y-6 transition-colors">
           {/* Card Top Glow */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-emerald-500 to-transparent" />
