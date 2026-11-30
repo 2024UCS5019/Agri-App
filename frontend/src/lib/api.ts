@@ -145,13 +145,13 @@ export const authAPI = {
     }
   },
 
-  async googleAuth(name: string, email: string) {
+  async googleAuth(credential: string): Promise<{ success: boolean; isNewUser?: boolean; message?: string; user?: User; token?: string }> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ credential }),
       });
       const result = await res.json();
       if (res.ok && result.user) {
@@ -159,16 +159,54 @@ export const authAPI = {
       }
       return result;
     } catch {
-      const user: User = {
-        name,
-        email,
-        role: 'Owner',
-        phone: '+91 94433 88123',
-        tractorModel: 'Mahindra 575 DI Sarpanch',
-        licenseNumber: 'TN-28-2022-0098234',
-      };
-      setLocalSession(user, 'google_mock_token');
-      return { success: true, user };
+      // Decode JWT payload locally for safe preview if backend is offline in development
+      try {
+        const parts = credential.split('.');
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const user: User = {
+            name: payload.name || payload.email.split('@')[0],
+            email: payload.email,
+            role: 'Owner',
+            phone: '+91 94433 88123',
+            tractorModel: 'Mahindra 575 DI Sarpanch',
+            licenseNumber: 'TN-28-2022-0098234',
+          };
+          setLocalSession(user, credential);
+          return { success: true, isNewUser: false, user, token: credential };
+        }
+      } catch {
+        // ignore
+      }
+      return { success: false, message: 'Google authentication service unavailable.' };
+    }
+  },
+
+  async setRole(role: 'Owner' | 'Driver'): Promise<{ success: boolean; message?: string; user?: User; token?: string }> {
+    try {
+      const token = getLocalToken();
+      const res = await fetch(`${API_BASE_URL}/auth/set-role`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ role }),
+      });
+      const result = await res.json();
+      if (res.ok && result.user) {
+        setLocalSession(result.user, result.token);
+      }
+      return result;
+    } catch {
+      const current = getLocalSession();
+      if (current) {
+        current.role = role;
+        setLocalSession(current);
+        return { success: true, user: current };
+      }
+      return { success: false, message: 'Failed to update account role.' };
     }
   },
 

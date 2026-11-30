@@ -206,73 +206,248 @@ router.post('/login', async (req, res) => {
   }
 });
 
-/* ── POST /api/auth/google ── */
+// Google ID Token verification
+const verifyGoogleToken = async (idToken) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    throw new Error('GOOGLE_CLIENT_ID is not configured in server environment.');
+  }
+
+  // 1. Try google-auth-library
+  try {
+    const { OAuth2Client } = require('google-auth-library');
+    const client = new OAuth2Client(clientId);
+    const ticket = await client.verifyIdToken({
+      idToken,
+      audience: clientId
+    });
+    const payload = ticket.getPayload();
+    return {
+      googleId: payload.sub,
+      email: payload.email,
+      name: payload.name,
+      picture: payload.picture || '',
+      emailVerified: Boolean(payload.email_verified)
+    };
+  } catch (libErr) {
+    // 2. Fallback to Google's official tokeninfo endpoint
+    try {
+      const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+      if (!resp.ok) {
+        throw new Error('Invalid or expired Google token.');
+      }
+      const data = await resp.json();
+      if (data.aud !== clientId) {
+        throw new Error('Google token audience mismatch.');
+      }
+      return {
+        googleId: data.sub,
+        email: data.email,
+        name: data.name,
+        picture: data.picture || '',
+        emailVerified: data.email_verified === 'true' || data.email_verified === true
+      };
+    } catch (fetchErr) {
+      throw new Error(fetchErr.message || 'Google token validation failed.');
+    }
+  }
+};
+
+/* ── POST /api/auth/google (Real Google OAuth 2.0 / GIS) ── */
 router.post('/google', async (req, res) => {
   try {
-    const { name, email } = req.body;
+    const { credential, idToken } = req.body;
+    const token = credential || idToken;
 
-    if (!email || !validator.isEmail(email)) {
-      return res.status(400).json({ success: false, message: 'Valid Google email is required.' });
+    if (!token || typeof token !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Google ID token credential is required.'
+      });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanName = (name && name.trim()) || cleanEmail.split('@')[0];
+    const googleProfile = await verifyGoogleToken(token);
+
+    if (!googleProfile.email || !googleProfile.emailVerified) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google email address is unverified.'
+      });
+    }
+
+    const cleanEmail = googleProfile.email.toLowerCase().trim();
+    const cleanName = googleProfile.name ? googleProfile.name.trim() : cleanEmail.split('@')[0];
     const dbStatus = getConnectionStatus();
 
-    let userPayload;
+    let user;
+    let isNewUser = false;
 
     if (dbStatus.connected) {
-      let user = await User.findOne({ email: cleanEmail });
+      // Find existing user by googleId or email
+      user = await User.findOne({
+        $or: [
+          { googleId: googleProfile.googleId },
+          { email: cleanEmail }
+        ]
+      });
+
       if (!user) {
+        isNewUser = true;
         user = new User({
+          googleId: googleProfile.googleId,
           name: cleanName,
           email: cleanEmail,
-          password: `g_oauth_${Date.now()}_${Math.random()}`,
-          role: 'Owner',
-          phone: '+91 94433 88123'
+          picture: googleProfile.picture,
+          role: null, // First-time Google user must choose role (Owner / Driver)
+          authProvider: 'google',
+          phone: '+91 94433 88123',
+          tractorModel: 'Mahindra 575 DI Sarpanch',
+          licenseNumber: 'TN-28-2022-0098234'
         });
         await user.save();
-      }
+      } else {
+        // Link googleId and picture if signing into existing email
+        let updated = false;
+        if (!user.googleId) {
+          user.googleId = googleProfile.googleId;
+          updated = true;
+        }
+        if (googleProfile.picture && !user.picture) {
+          user.picture = googleProfile.picture;
+          updated = true;
+        }
+        if (updated) await user.save();
 
-      userPayload = {
+        if (!user.role) {
+          isNewUser = true;
+        }
+      }
+    } else {
+      // In-memory fallback
+      user = inMemoryUsers.get(cleanEmail);
+      if (!user) {
+        isNewUser = true;
+        user = {
+          id: `usr_${Date.now()}`,
+          googleId: googleProfile.googleId,
+          name: cleanName,
+          email: cleanEmail,
+          picture: googleProfile.picture,
+          role: null,
+          authProvider: 'google',
+          phone: '+91 94433 88123',
+          tractorModel: 'Mahindra 575 DI Sarpanch',
+          licenseNumber: 'TN-28-2022-0098234'
+        };
+        inMemoryUsers.set(cleanEmail, user);
+      } else if (!user.role) {
+        isNewUser = true;
+      }
+    }
+
+    const sessionPayload = {
+      id: user._id || user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role || 'Driver'
+    };
+
+    const sessionToken = signToken(sessionPayload);
+    setAuthCookie(res, sessionToken);
+
+    return res.json({
+      success: true,
+      isNewUser,
+      token: sessionToken,
+      message: isNewUser ? 'Welcome to Agri-App! Please choose your role.' : `Welcome back, ${user.name}!`,
+      user: {
+        id: user._id || user.id,
+        name: user.name,
+        email: user.email,
+        picture: user.picture,
+        role: user.role,
+        googleId: user.googleId,
+        phone: user.phone,
+        tractorModel: user.tractorModel,
+        licenseNumber: user.licenseNumber
+      }
+    });
+  } catch (err) {
+    console.error('Google OAuth verification failed:', err);
+    return res.status(401).json({
+      success: false,
+      message: err.message || 'Google authentication failed. Please try again.'
+    });
+  }
+});
+
+/* ── POST /api/auth/set-role ── */
+router.post('/set-role', authMiddleware, async (req, res) => {
+  try {
+    const { role } = req.body;
+    if (!role || !['Owner', 'Driver'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid role. Please select either Owner or Driver.'
+      });
+    }
+
+    const dbStatus = getConnectionStatus();
+    let updatedUser;
+
+    if (dbStatus.connected) {
+      const user = await User.findById(req.user.id);
+      if (!user) {
+        return res.status(404).json({ success: false, message: 'User not found.' });
+      }
+      user.role = role;
+      await user.save();
+
+      updatedUser = {
         id: user._id,
         name: user.name,
         email: user.email,
+        picture: user.picture,
         role: user.role,
         phone: user.phone,
         tractorModel: user.tractorModel,
         licenseNumber: user.licenseNumber
       };
     } else {
-      let user = inMemoryUsers.get(cleanEmail);
-      if (!user) {
-        user = {
-          id: `usr_${Date.now()}`,
-          name: cleanName,
-          email: cleanEmail,
-          role: 'Owner',
-          phone: '+91 94433 88123',
-          tractorModel: 'Mahindra 575 DI Sarpanch',
-          licenseNumber: 'TN-28-2022-0098234'
-        };
-        inMemoryUsers.set(cleanEmail, user);
+      const user = inMemoryUsers.get(req.user.email);
+      if (user) {
+        user.role = role;
+        inMemoryUsers.set(req.user.email, user);
       }
-
-      userPayload = user;
+      updatedUser = {
+        id: req.user.id,
+        name: req.user.name,
+        email: req.user.email,
+        role,
+        phone: req.user.phone || '+91 94433 88123',
+        tractorModel: req.user.tractorModel || 'Mahindra 575 DI Sarpanch',
+        licenseNumber: req.user.licenseNumber || 'TN-28-2022-0098234'
+      };
     }
 
-    const token = signToken({ id: userPayload.id, email: userPayload.email, name: userPayload.name, role: userPayload.role });
-    setAuthCookie(res, token);
+    // Refresh token with chosen role
+    const newToken = signToken({
+      id: updatedUser.id,
+      email: updatedUser.email,
+      name: updatedUser.name,
+      role: updatedUser.role
+    });
+    setAuthCookie(res, newToken);
 
     return res.json({
       success: true,
-      message: `Google authenticated as ${cleanName}!`,
-      token,
-      user: userPayload
+      message: `Your account role has been set to ${role}.`,
+      token: newToken,
+      user: updatedUser
     });
   } catch (err) {
-    console.error('Google OAuth error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to process Google authentication.' });
+    console.error('Role update error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to set account role.' });
   }
 });
 

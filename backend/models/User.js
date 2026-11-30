@@ -2,6 +2,13 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
+  googleId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true,
+    trim: true
+  },
   name: {
     type: String,
     required: [true, 'Please provide full name'],
@@ -16,15 +23,27 @@ const userSchema = new mongoose.Schema({
     trim: true,
     match: [/\S+@\S+\.\S+/, 'Please provide a valid email address']
   },
+  picture: {
+    type: String,
+    default: ''
+  },
   password: {
     type: String,
-    required: [true, 'Please provide a password'],
+    required: function () {
+      // Password is only required for local email/password accounts, NOT Google OAuth
+      return !this.googleId;
+    },
     minlength: [6, 'Password must be at least 6 characters']
   },
   role: {
     type: String,
-    enum: ['Driver', 'Owner', 'Operator', 'Farmer'],
+    enum: ['Driver', 'Owner', 'Operator', 'Farmer', null],
     default: 'Driver'
+  },
+  authProvider: {
+    type: String,
+    enum: ['local', 'google'],
+    default: 'local'
   },
   phone: {
     type: String,
@@ -42,9 +61,9 @@ const userSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Hash password before saving to MongoDB
+// Hash password before saving to MongoDB (only if password exists and is modified)
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+  if (!this.password || !this.isModified('password')) return next();
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
@@ -56,6 +75,7 @@ userSchema.pre('save', async function (next) {
 
 // Compare password method
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password) return false;
   return await bcrypt.compare(candidatePassword, this.password);
 };
 

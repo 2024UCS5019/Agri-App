@@ -7,7 +7,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LeafRingLoader } from '@/components/LeafRingLoader';
-import { GoogleAuthChooser } from '@/components/GoogleAuthChooser';
+import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { RoleSelectionModal } from '@/components/RoleSelectionModal';
 import { AnimatedTractorLogo } from '@/components/AnimatedTractorLogo';
 import {
   Tractor,
@@ -42,7 +43,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }
     return 'login';
   });
-  const [showGoogleChooser, setShowGoogleChooser] = useState(false);
+  const [pendingGoogleUser, setPendingGoogleUser] = useState<User | null>(null);
+  const [showRoleModal, setShowRoleModal] = useState(false);
 
   // Form states - empty by default for security
   const [name, setName] = useState('');
@@ -111,22 +113,48 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const handleGoogleSelect = async (accountName: string, accountEmail: string) => {
+  const handleGoogleCredential = async (credential: string) => {
     setLoading(true);
-    setShowGoogleChooser(false);
     setErrorMsg(null);
+    setSuccessMsg(null);
     try {
-      const res = await authAPI.googleAuth(accountName, accountEmail);
+      const res = await authAPI.googleAuth(credential);
       if (res.success && res.user) {
-        setSuccessMsg(`Welcome, ${accountName}! Authenticated via Google.`);
-        setTimeout(() => {
-          onLoginSuccess(res.user);
-        }, 600);
+        if (res.isNewUser || !res.user.role) {
+          setPendingGoogleUser(res.user);
+          setShowRoleModal(true);
+        } else {
+          setSuccessMsg(`Welcome, ${res.user.name}! Authenticated via Google.`);
+          setTimeout(() => {
+            onLoginSuccess(res.user!);
+          }, 500);
+        }
       } else {
-        setErrorMsg('Google sign-in failed.');
+        setErrorMsg(res.message || 'Google sign-in failed. Please try again.');
       }
     } catch {
       setErrorMsg('Failed to complete Google authentication.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRoleChosen = async (role: 'Owner' | 'Driver') => {
+    if (!pendingGoogleUser) return;
+    setLoading(true);
+    try {
+      const res = await authAPI.setRole(role);
+      if (res.success && res.user) {
+        setShowRoleModal(false);
+        setSuccessMsg(`Account registered as ${role}! Loading dashboard...`);
+        setTimeout(() => {
+          onLoginSuccess(res.user!);
+        }, 500);
+      } else {
+        setErrorMsg(res.message || 'Failed to set account role.');
+      }
+    } catch {
+      setErrorMsg('Error saving account role.');
     } finally {
       setLoading(false);
     }
@@ -332,32 +360,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               )}
             </button>
 
-            {/* Google 1-Click Authentication Button (Below Sign In button) */}
-            <button
-              type="button"
-              onClick={() => setShowGoogleChooser(true)}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl bg-white hover:bg-slate-50 dark:bg-white dark:hover:bg-neutral-100 text-neutral-900 font-bold text-xs transition-all shadow-md active:scale-[0.99] mt-3 border border-slate-200 dark:border-transparent"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-                />
-              </svg>
-              <span>{t.continueWithGoogle}</span>
-            </button>
+            {/* Divider */}
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-200 dark:border-white/10" />
+              </div>
+              <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-wider">
+                <span className="bg-white dark:bg-neutral-900 px-3 text-slate-400 dark:text-neutral-500">
+                  Or continue with
+                </span>
+              </div>
+            </div>
+
+            {/* Official Google Identity Services Sign In */}
+            <GoogleSignInButton
+              onSuccess={handleGoogleCredential}
+              onError={(err) => setErrorMsg(err)}
+              loading={loading}
+            />
           </form>
 
           {/* Toggle between Login and Signup */}
@@ -394,11 +414,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
         Agri-App Cloud Network • Fleet Edition
       </footer>
 
-      {/* Device-Aware Secure Google Account Chooser */}
-      <GoogleAuthChooser
-        isOpen={showGoogleChooser}
-        onClose={() => setShowGoogleChooser(false)}
-        onSelectAccount={handleGoogleSelect}
+      {/* First-Time Google User Role Selection Modal */}
+      <RoleSelectionModal
+        isOpen={showRoleModal}
+        userName={pendingGoogleUser?.name || 'Partner'}
+        onSelectRole={handleRoleChosen}
         loading={loading}
       />
     </div>
