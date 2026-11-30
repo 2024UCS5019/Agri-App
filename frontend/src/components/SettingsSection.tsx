@@ -306,13 +306,13 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[#1fa85a] dark:text-[#6df59a] text-[11px] font-semibold tracking-wide uppercase mb-1.5">
             <Sliders className="w-3 h-3" />
-            System Control Center
+            <span>{t.settingsTitle || 'System Control Center'}</span>
           </div>
           <h1 className="text-xl lg:text-2xl font-extrabold font-sora text-slate-900 dark:text-white tracking-tight">
             {t.settings}
           </h1>
           <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
-            Manage your active machinery, billing presets, display language, theme mode, and security session.
+            {t.settingsSubtitle || 'Manage your active machinery, billing presets, display language, theme mode, and security session.'}
           </p>
         </div>
 
@@ -332,7 +332,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           </div>
           <span className="text-xs text-slate-300 dark:text-neutral-700">|</span>
           <span className="text-xs text-slate-600 dark:text-neutral-400 truncate max-w-[200px]">
-            {model} • Driver: <strong className="text-slate-900 dark:text-white font-medium">{driverName}</strong>
+            {model} • {lang === 'ta' ? 'ஓட்டுநர்' : lang === 'te' ? 'డ్రైవర్' : lang === 'kn' ? 'ಚಾಲಕ' : 'Driver'}: <strong className="text-slate-900 dark:text-white font-medium">{driverName}</strong>
           </span>
         </div>
       </div>
@@ -346,10 +346,10 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </div>
             <div>
               <h2 className="font-sora font-bold text-sm text-slate-900 dark:text-white">
-                Active Tractor & Fleet Status
+                {t.activeTractorTitle || 'Active Tractor & Fleet Status'}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                Controls the active machinery, plate number, and operator displayed in the header and timers.
+                {t.activeTractorSubtitle || 'Controls the active machinery, plate number, and operator displayed in the header and timers.'}
               </p>
             </div>
           </div>
@@ -373,7 +373,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Registration Number */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Vehicle Registration Plate / Fleet Tag *
+                {t.regPlateLabel || 'Vehicle Registration Plate / Fleet Tag'} *
               </label>
               <input
                 type="text"
@@ -389,7 +389,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider">
-                  Tractor Model & Horsepower *
+                  {t.tractorModelLabel || 'Tractor Model & Horsepower'} *
                 </label>
                 <button
                   type="button"
@@ -400,7 +400,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                   className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20"
                 >
                   <Sparkles className="w-3 h-3 text-emerald-500 animate-pulse" />
-                  <span>{aiAnalysisOpen ? 'Close AI Analysis' : 'Analyze Model with AI'}</span>
+                  <span>{aiAnalysisOpen ? (lang === 'ta' ? 'மூடு' : 'Close AI Analysis') : (t.analyzeModelAiBtn || 'Analyze Model with AI')}</span>
                 </button>
               </div>
               <input
@@ -430,14 +430,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      AI Tractor Model Telemetry & Analysis
+                      {lang === 'ta' ? 'AI டிராக்டர் மாடல் தொலைநிலை & பகுப்பாய்வு' : lang === 'te' ? 'AI ట్రాక్టర్ మోడల్ టెలిమెట్రీ & విశ్లేషణ' : lang === 'kn' ? 'AI ಟ್ರಾಕ್ಟರ್ ಮಾದರಿ ಟೆಲಿಮೆಟ್ರಿ ಮತ್ತು ವಿಶ್ಲೇಷಣೆ' : 'AI Tractor Model Telemetry & Analysis'}
                     </span>
                     <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
-                      Smart Assistant
+                      {lang === 'ta' ? 'ஸ்மார்ட் உதவியாளர்' : lang === 'te' ? 'స్మార్ట్ అసిస్టెంట్' : lang === 'kn' ? 'ಸ್ಮಾರ್ಟ್ ಸಹಾಯಕ' : 'Smart Assistant'}
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-500 dark:text-neutral-400">
-                    Active Target: <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{model || 'Mahindra 575 DI (45 HP)'}</strong>
+                    {lang === 'ta' ? 'செயலில் உள்ள இலக்கு' : lang === 'te' ? 'క్రియాశీల లక్ష్యం' : lang === 'kn' ? 'ಸಕ್ರಿಯ ಗುರಿ' : 'Active Target'}: <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{model || 'Mahindra 575 DI (45 HP)'}</strong>
                   </p>
                 </div>
               </div>
@@ -449,14 +449,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-neutral-950 text-xs font-bold shadow-xs transition-all active:scale-95 disabled:opacity-60"
               >
                 <Sparkles className={`w-3.5 h-3.5 ${isAnalyzing ? 'animate-spin' : ''}`} />
-                <span>{isAnalyzing ? 'Analyzing Machinery...' : 'Run Model Analysis'}</span>
+                <span>{isAnalyzing ? (lang === 'ta' ? 'இயந்திரம் ஆய்வு செய்யப்படுகிறது...' : 'Analyzing Machinery...') : (lang === 'ta' ? 'மாடல் ஆய்வு செய்' : 'Run Model Analysis')}</span>
               </button>
             </div>
 
             {/* User Custom Input Field ("Give Me Input" that AI will take and analyze) */}
             <div className="space-y-1.5">
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider">
-                Provide Field Condition or Question for AI Analysis:
+                {lang === 'ta' ? 'AI பகுப்பாய்விற்கு கள நிலை அல்லது கேள்வியை வழங்கவும்:' : lang === 'te' ? 'AI విశ్లేషణ కోసం ఫీల్డ్ పరిస్థితి లేదా ప్రశ్నను నమోదు చేయండి:' : lang === 'kn' ? 'AI ವಿಶ್ಲೇಷಣೆಗಾಗಿ ಪ್ರಶ್ನೆ ಅಥವಾ ಪರಿಸ್ಥಿತಿಯನ್ನು ನಮೂದಿಸಿ:' : 'Provide Field Condition or Question for AI Analysis:'}
               </label>
               <div className="flex gap-2">
                 <input
@@ -469,7 +469,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                       handleRunAiAnalysis(customUserInput);
                     }
                   }}
-                  placeholder="e.g. Fuel consumption in wet soil, recommended hourly rate, rotavator matching..."
+                  placeholder={lang === 'ta' ? 'எ.கா: ஈரநில உழவில் டீசல் நுகர்வு, பரிந்துரைக்கப்பட்ட வாடகை, ரோட்டோவேட்டர் பொருத்தம்...' : 'e.g. Fuel consumption in wet soil, recommended hourly rate, rotavator matching...'}
                   className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 transition-colors"
                 />
                 <button
@@ -478,19 +478,21 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                   disabled={isAnalyzing}
                   className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-neutral-950 text-xs font-bold transition-all shrink-0 active:scale-95 disabled:opacity-50"
                 >
-                  Analyze Input
+                  {lang === 'ta' ? 'உள்ளீட்டை ஆய்வு செய்' : lang === 'te' ? 'విశ్లేషించండి' : lang === 'kn' ? 'ವಿಶ್ಲೇಷಿಸಿ' : 'Analyze Input'}
                 </button>
               </div>
 
               {/* Quick Input Suggestions */}
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-medium">Quick Prompts:</span>
+                <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-medium">
+                  {lang === 'ta' ? 'விரைவு குறிப்புகள்:' : lang === 'te' ? 'త్వరిత ప్రాంప్ట్‌లు:' : lang === 'kn' ? 'ತ್ವರಿತ ಸೂಚನೆಗಳು:' : 'Quick Prompts:'}
+                </span>
                 {[
-                  { label: '⛽ Fuel & RPM Check', prompt: 'Fuel consumption and RPM' },
-                  { label: '💰 Recommended Rate', prompt: 'Optimal hourly billing rate' },
-                  { label: '🌾 Wet Paddy Soil', prompt: 'Wet paddy puddling setup' },
-                  { label: '🔄 Rotavator Blades', prompt: 'Best rotavator blades and gear' },
-                  { label: '🛠️ Service & Oil', prompt: 'Engine oil grade and maintenance schedule' },
+                  { label: lang === 'ta' ? '⛽ டீசல் & RPM சரிபார்ப்பு' : '⛽ Fuel & RPM Check', prompt: 'Fuel consumption and RPM' },
+                  { label: lang === 'ta' ? '💰 பரிந்துரை வாடகை' : '💰 Recommended Rate', prompt: 'Optimal hourly billing rate' },
+                  { label: lang === 'ta' ? '🌾 ஈரநில சேற்று உழவு' : '🌾 Wet Paddy Soil', prompt: 'Wet paddy puddling setup' },
+                  { label: lang === 'ta' ? '🔄 ரோட்டோவேட்டர் பிளேடுகள்' : '🔄 Rotavator Blades', prompt: 'Best rotavator blades and gear' },
+                  { label: lang === 'ta' ? '🛠️ சர்வீஸ் & என்ஜின் ஆயில்' : '🛠️ Service & Oil', prompt: 'Engine oil grade and maintenance schedule' },
                 ].map((chip) => (
                   <button
                     key={chip.label}
@@ -528,28 +530,36 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 {/* 4 Telemetry Metric Badges */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">Diesel Burn</span>
+                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">
+                      {lang === 'ta' ? 'டீசல் நுகர்வு' : lang === 'te' ? 'డీజిల్ వినియోగం' : lang === 'kn' ? 'ಡೀಸೆಲ್ ಬಳಕೆ' : 'Diesel Burn'}
+                    </span>
                     <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 mt-0.5 block">
                       {aiAnalysisResult.baseFuelLight} – {aiAnalysisResult.baseFuelHeavy} L/hr
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">Optimal RPM Band</span>
+                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">
+                      {lang === 'ta' ? 'உகந்த RPM வரம்பு' : lang === 'te' ? 'సరైన RPM బ్యాండ్' : lang === 'kn' ? 'ಸೂಕ್ತವಾದ RPM ಬ್ಯಾಂಡ್' : 'Optimal RPM Band'}
+                    </span>
                     <span className="font-mono font-bold text-xs text-sky-600 dark:text-sky-400 mt-0.5 block">
                       {aiAnalysisResult.optimalRPM}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">Hydraulic Lift</span>
+                    <span className="text-[10px] text-slate-400 dark:text-neutral-500 uppercase tracking-wider block">
+                      {lang === 'ta' ? 'ஹைட்ராலிக் தூக்கும் திறன்' : lang === 'te' ? 'హైడ్రాలిక్ లిఫ్ట్' : lang === 'kn' ? 'ಹೈಡ್ರಾಲಿಕ್ ಲಿಫ್ಟ್' : 'Hydraulic Lift'}
+                    </span>
                     <span className="font-mono font-bold text-xs text-purple-600 dark:text-purple-400 mt-0.5 block">
                       {aiAnalysisResult.hydraulicCapacity}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block font-semibold">Recommended Rate</span>
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block font-semibold">
+                      {lang === 'ta' ? 'பரிந்துரைக்கப்பட்ட வாடகை' : lang === 'te' ? 'సిఫార్సు చేయబడిన రేటు' : lang === 'kn' ? 'ಶಿಫಾರಸು ಮಾಡಿದ ದರ' : 'Recommended Rate'}
+                    </span>
                     <span className="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400 mt-0.5 block">
                       ₹{aiAnalysisResult.recommendedBillingRate}/hr
                     </span>
@@ -559,7 +569,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 {/* Implement & Soil Matching */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="p-2 rounded-lg bg-slate-50 dark:bg-neutral-950/60 border border-slate-100 dark:border-white/5">
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-neutral-400 block">Matched Implements:</span>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-neutral-400 block">
+                      {lang === 'ta' ? 'பொருத்தமான கருவிகள்:' : lang === 'te' ? 'సరిపోయే పరికరాలు:' : lang === 'kn' ? 'ಹೊಂದಿಕೆಯಾಗುವ ಉಪಕರಣಗಳು:' : 'Matched Implements:'}
+                    </span>
                     <p className="text-slate-800 dark:text-slate-200 text-[11px] mt-0.5">
                       • {aiAnalysisResult.recommendedRotavator}
                       <br />
@@ -567,7 +579,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                     </p>
                   </div>
                   <div className="p-2 rounded-lg bg-slate-50 dark:bg-neutral-950/60 border border-slate-100 dark:border-white/5">
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-neutral-400 block">Soil Adaptation:</span>
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-neutral-400 block">
+                      {lang === 'ta' ? 'மண் தழுவல்:' : lang === 'te' ? 'నేల అనుకూలత:' : lang === 'kn' ? 'ಮಣ್ಣಿನ ಹೊಂದಾಣಿಕೆ:' : 'Soil Adaptation:'}
+                    </span>
                     <p className="text-slate-800 dark:text-slate-200 text-[11px] mt-0.5">
                       {aiAnalysisResult.soilAdaptation}
                     </p>
@@ -578,7 +592,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 <div className="p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/20 text-xs">
                   <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold mb-1">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI Analysis Insights on Your Input:</span>
+                    <span>{lang === 'ta' ? 'உங்கள் உள்ளீட்டின் மீதான AI பகுப்பாய்வு நுண்ணறிவு:' : lang === 'te' ? 'మీ ఇన్‌పుట్‌పై AI విశ్లేషణ అంతర్దృష్టులు:' : lang === 'kn' ? 'ನಿಮ್ಮ ಇನ್‌ಪುಟ್ ಕುರಿತು AI ಒಳನೋಟಗಳು:' : 'AI Analysis Insights on Your Input:'}</span>
                   </div>
                   <p className="text-slate-700 dark:text-slate-200 text-[11px] leading-relaxed">
                     {aiAnalysisResult.customAnswer}
@@ -588,7 +602,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 {/* Apply Recommended Rate Quick Action */}
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Apply this rate to your default billing settings?
+                    {lang === 'ta' ? 'இந்த வாடகையை உங்கள் இயல்புநிலை பில்லிங் அமைப்புகளில் பயன்படுத்தவா?' : lang === 'te' ? 'ఈ రేటును మీ డిఫాల్ట్ బిల్లింగ్ సెట్టింగ్‌లకు వర్తింపజేయాలా?' : lang === 'kn' ? 'ಈ ದರವನ್ನು ನಿಮ್ಮ ಡೀಫಾಲ್ಟ್ ಬಿಲ್ಲಿಂಗ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಗೆ ಅನ್ವಯಿಸುವುದೇ?' : 'Apply this rate to your default billing settings?'}
                   </span>
                   <button
                     type="button"
@@ -602,7 +616,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all"
                   >
                     <Zap className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Apply ₹{aiAnalysisResult.recommendedBillingRate}/hr to Billing</span>
+                    <span>{lang === 'ta' ? `₹${aiAnalysisResult.recommendedBillingRate}/மணி பில்லிங்கில் பயன்படுத்து` : `Apply ₹${aiAnalysisResult.recommendedBillingRate}/hr to Billing`}</span>
                   </button>
                 </div>
               </div>
@@ -613,7 +627,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Assigned Driver Name */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Assigned Operator / Driver *
+                {t.assignedOperatorLabel || 'Assigned Operator / Driver'} *
               </label>
               <input
                 type="text"
@@ -635,7 +649,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Machinery Status Selector */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Machine Status Mode
+                {t.machineStatusLabel || 'Machine Status Mode'}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {(['Active', 'Maintenance', 'Idle'] as const).map((s) => (
@@ -653,7 +667,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                         : 'bg-slate-50 dark:bg-neutral-950 text-slate-600 dark:text-neutral-400 border-slate-200 dark:border-white/5 hover:border-slate-300'
                     }`}
                   >
-                    {s}
+                    {s === 'Active' ? (lang === 'ta' ? 'இயங்குகிறது' : lang === 'te' ? 'యాక్టివ్' : lang === 'kn' ? 'ಸಕ್ರಿಯ' : 'Active')
+                     : s === 'Maintenance' ? (lang === 'ta' ? 'பராமரிப்பில்' : lang === 'te' ? 'నిర్వహణ' : lang === 'kn' ? 'ನಿರ್ವಹಣೆ' : 'Maintenance')
+                     : (lang === 'ta' ? 'ஓய்வில்' : lang === 'te' ? 'విశ్రాంతి' : lang === 'kn' ? 'ನಿಷ್ಕ್ರಿಯ' : 'Idle')}
                   </button>
                 ))}
               </div>
@@ -666,7 +682,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1fa85a] hover:bg-[#19904d] text-neutral-950 font-sora font-bold text-xs shadow-xs transition-all active:scale-[0.98]"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Save Tractor Configuration</span>
+              <span>{t.saveTractorBtn || 'Save Tractor Configuration'}</span>
             </button>
           </div>
         </form>
@@ -682,14 +698,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-sora font-bold text-sm text-slate-900 dark:text-white">
-                  Tractor Service Branding & Customer Description
+                  {t.brandingTitle || 'Tractor Service Branding & Customer Description'}
                 </h2>
                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                  Owner Only
+                  {t.ownerOnlyBadge || 'Owner Only'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                Configure your official Tractor Service enterprise name, helpline, and thank-you notes displayed on customer SMS invoices, modals, and PDF downloads.
+                {t.brandingSubtitle || 'Configure your official Tractor Service enterprise name, helpline, and thank-you notes displayed on customer SMS invoices, modals, and PDF downloads.'}
               </p>
             </div>
           </div>
@@ -698,12 +714,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {isOwner ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Owner Edit Access</span>
+                <span>{t.ownerEditAccess || 'Owner Edit Access'}</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[11px] font-bold">
                 <Lock className="w-3.5 h-3.5" />
-                <span>Owner Protected (Read Only)</span>
+                <span>{t.ownerReadOnlyNotice || 'Owner Protected (Read Only)'}</span>
               </span>
             )}
           </div>
@@ -713,7 +729,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-300">
             <Lock className="w-4 h-4 shrink-0 text-amber-500" />
             <span>
-              <strong>Driver Account Notice:</strong> Only the Fleet Owner has permission to edit the Tractor Service Name and Customer Description. Current fleet settings are displayed below.
+              <strong>Driver Notice:</strong> {t.driverNoticeText || 'Only the Fleet Owner has permission to edit the Tractor Service Name and Customer Description.'}
             </span>
           </div>
         )}
@@ -723,8 +739,8 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Service Name */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1 flex items-center justify-between">
-                <span>Our Tractor Service Name *</span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-normal">Shows on Invoices & SMS</span>
+                <span>{t.serviceNameLabel || 'Our Tractor Service Name'} *</span>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-normal">{t.showsOnInvoices || 'Shows on Invoices & SMS'}</span>
               </label>
               <input
                 type="text"
@@ -740,7 +756,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Service Tagline */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Service Tagline / Subtitle
+                {t.serviceTaglineLabel || 'Service Tagline / Subtitle'}
               </label>
               <input
                 type="text"
@@ -758,7 +774,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1 flex items-center gap-1">
                 <Phone className="w-3 h-3 text-slate-400" />
-                <span>Customer Helpline Phone</span>
+                <span>{t.customerHelplineLabel || 'Customer Helpline Phone'}</span>
               </label>
               <input
                 type="tel"
@@ -774,7 +790,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1 flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-slate-400" />
-                <span>Base Location / Branch</span>
+                <span>{t.baseLocationLabel || 'Base Location / Branch'}</span>
               </label>
               <input
                 type="text"
@@ -807,7 +823,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Final Customer Description & Thank-You Note *</span>
+                <span>{t.finalCustomerNoteLabel || 'Final Customer Description & Thank-You Note'} *</span>
               </span>
               <span className="text-[10px] text-slate-400 font-mono">
                 {customerDescription.length} chars
@@ -823,7 +839,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 transition-colors resize-none disabled:opacity-60 disabled:cursor-not-allowed leading-relaxed"
             />
             <p className="text-[10px] text-slate-500 dark:text-neutral-400 mt-1">
-              This message appears at the conclusion of all SMS invoices, customer notifications, invoice modal popups, and printed PDFs.
+              {lang === 'ta' ? 'இந்த செய்தி அனைத்து SMS ரசீதுகள், வாடிக்கையாளர் அறிவிப்புகள் மற்றும் அச்சிடப்பட்ட PDF-களின் முடிவில் தோன்றும்.' : lang === 'te' ? 'ఈ సందేశం అన్ని SMS ఇన్‌వాయిస్‌లు, కస్టమర్ నోటిఫికేషన్‌లు మరియు ప్రింటెడ్ PDFల ముగింపులో కనిపిస్తుంది.' : lang === 'kn' ? 'ಈ ಸಂದೇಶವು ಎಲ್ಲಾ SMS ಇನ್‌ವಾಯ್ಸ್‌ಗಳು, ಗ್ರಾಹಕರ ಅಧಿಸೂಚನೆಗಳು ಮತ್ತು ಮುದ್ರಿತ PDFಗಳ ಕೊನೆಯಲ್ಲಿ ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತದೆ.' : 'This message appears at the conclusion of all SMS invoices, customer notifications, invoice modal popups, and printed PDFs.'}
             </p>
           </div>
 
@@ -834,7 +850,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1fa85a] hover:bg-[#19904d] text-neutral-950 font-sora font-bold text-xs shadow-xs transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isOwner ? <Save className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-              <span>{isOwner ? 'Save Tractor Service Branding' : 'Owner Edit Access Required'}</span>
+              <span>{isOwner ? (t.saveBrandingBtn || 'Save Tractor Service Branding') : (t.ownerReadOnlyNotice || 'Owner Edit Access Required')}</span>
             </button>
           </div>
         </form>
@@ -849,16 +865,16 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </div>
             <div>
               <h2 className="font-sora font-bold text-sm text-slate-900 dark:text-white">
-                Billing & Digital Timer Defaults
+                {t.billingDefaultsTitle || 'Billing & Digital Timer Defaults'}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                Preset standard hourly rate, implement defaults, invoice numbering, and sound alerts.
+                {t.billingDefaultsSubtitle || 'Preset standard hourly rate, implement defaults, invoice numbering, and sound alerts.'}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 text-[11px] font-semibold">
             <Sparkles className="w-3 h-3" />
-            <span>Field Auto-Sync</span>
+            <span>{lang === 'ta' ? 'கள தானியங்கி ஒத்திசைவு' : lang === 'te' ? 'ఫీల్డ్ ఆటో-సింక్' : lang === 'kn' ? 'ಫೀಲ್ಡ್ ಆಟೋ-ಸಿಂಕ್' : 'Field Auto-Sync'}</span>
           </span>
         </div>
 
@@ -867,7 +883,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Default Hourly Rate */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Default Hourly Rate (₹/hr)
+                {t.defaultHourlyRateLabel || 'Default Hourly Rate (₹/hr)'}
               </label>
               <input
                 type="number"
@@ -879,7 +895,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               />
               {/* Quick Tap Rate Presets */}
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-medium">Quick:</span>
+                <span className="text-[10px] text-slate-400 dark:text-neutral-500 font-medium">
+                  {lang === 'ta' ? 'விரைவு:' : lang === 'te' ? 'త్వరితం:' : lang === 'kn' ? 'ತ್ವರಿತ:' : 'Quick:'}
+                </span>
                 {QUICK_RATES.map((rate) => (
                   <button
                     type="button"
@@ -900,28 +918,28 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             {/* Default Implement */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Default Implement
+                {t.defaultImplementLabel || 'Default Implement'}
               </label>
               <select
                 value={defaultImplement}
                 onChange={(e) => setDefaultImplement(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500 transition-colors cursor-pointer"
               >
-                <option value="Rotavator">Rotavator (சுழல் கலப்பை)</option>
-                <option value="Spring Cultivator">Spring Cultivator (ஸ்பிரிங் கொழு)</option>
-                <option value="Disc Cultivator">Disc Cultivator (வட்டு கலப்பை)</option>
-                <option value="Combine Harvest">Combine Harvest (அறுவடை இயந்திரம்)</option>
-                <option value="Laser Leveller">Laser Leveller (லேசர் சமன்)</option>
+                <option value="Rotavator">{t.rotavator || 'Rotavator'}</option>
+                <option value="Spring Cultivator">{t.springCultivator || 'Spring Cultivator'}</option>
+                <option value="Disc Cultivator">{t.discCultivator || 'Disc Cultivator'}</option>
+                <option value="Combine Harvest">{t.harvest || 'Combine Harvest'}</option>
+                <option value="Laser Leveller">{t.laserLeveller || 'Laser Leveller'}</option>
               </select>
               <p className="text-[10px] text-slate-400 dark:text-neutral-500 mt-2">
-                Pre-selects this attachment when opening New Bill.
+                {lang === 'ta' ? 'புதிய ரசீது திறக்கும் போது இந்த உபகரணத்தை முன்னிருப்பாக தேர்வு செய்கிறது.' : lang === 'te' ? 'కొత్త బిల్లును తెరిచినప్పుడు ఈ పరికరాన్ని ముందుగానే ఎంచుకుంటుంది.' : lang === 'kn' ? 'ಹೊಸ ಬಿಲ್ ತೆರೆಯುವಾಗ ಈ ಉಪಕರಣವನ್ನು ಮೊದಲೇ ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ.' : 'Pre-selects this attachment when opening New Bill.'}
               </p>
             </div>
 
             {/* Invoice Prefix */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
-                Invoice ID Prefix
+                {t.invoicePrefixLabel || 'Invoice ID Prefix'}
               </label>
               <input
                 type="text"
@@ -931,7 +949,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white font-mono uppercase font-bold outline-none focus:border-emerald-500 transition-colors"
               />
               <p className="text-[10px] text-slate-400 dark:text-neutral-500 mt-2">
-                Example: {invoicePrefix || 'INV-'}89101
+                {lang === 'ta' ? 'எடுத்துக்காட்டு:' : lang === 'te' ? 'ఉదాహరణ:' : lang === 'kn' ? 'ಉದಾಹರಣೆ:' : 'Example:'} {invoicePrefix || 'INV-'}89101
               </p>
             </div>
           </div>
@@ -946,7 +964,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               />
               <span className="text-xs font-medium text-slate-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5 text-teal-500" />
-                Play audio beep alert & vibration on timer Start / Stop
+                {lang === 'ta' ? 'டைமர் தொடங்கும் / நிறுத்தும் போது ஒலி மற்றும் அதிர்வு எச்சரிக்கை' : lang === 'te' ? 'టైమర్ స్టార్ట్ / స్టాప్ సమయంలో ఆడియో మరియు వైబ్రేషన్ అలర్ట్' : lang === 'kn' ? 'ಟೈಮರ್ ಪ್ರಾರಂಭ / ನಿಲುಗಡೆ ಸಮಯದಲ್ಲಿ ಆಡಿಯೋ ಮತ್ತು ಕಂಪನ ಎಚ್ಚರಿಕೆ' : 'Play audio beep alert & vibration on timer Start / Stop'}
               </span>
             </label>
 
@@ -955,7 +973,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1fa85a] hover:bg-[#19904d] text-neutral-950 font-sora font-bold text-xs shadow-xs transition-all active:scale-[0.98]"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Save Defaults</span>
+              <span>{t.saveDefaultsBtn || 'Save Defaults'}</span>
             </button>
           </div>
         </form>
@@ -970,7 +988,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </div>
             <div>
               <h2 className="font-sora font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                Application Language / மொழி விருப்பங்கள்
+                {t.appLanguageTitle || 'Application Language'}
               </h2>
             </div>
           </div>
@@ -1018,12 +1036,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </div>
             <div>
               <h2 className="font-sora font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
-                Appearance & Field Visibility
+                {t.appearanceTitle || 'Appearance & Field Visibility'}
               </h2>
             </div>
           </div>
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            {theme === 'light' ? 'Light Theme Active' : 'Dark Theme Active'}
+            {theme === 'light' ? (lang === 'ta' ? 'பகல் பயன்முறை இயங்குகிறது' : lang === 'te' ? 'లైట్ మోడ్ యాక్టివ్' : lang === 'kn' ? 'ಲೈಟ್ ಮೋಡ್ ಸಕ್ರಿಯ' : 'Light Theme Active') : (lang === 'ta' ? 'இரவு பயன்முறை இயங்குகிறது' : lang === 'te' ? 'డార్క్ మోడ్ యాక్టివ్' : lang === 'kn' ? 'ಡಾರ್ಕ್ ಮೋಡ್ ಸಕ್ರಿಯ' : 'Dark Theme Active')}
           </span>
         </div>
 
@@ -1042,10 +1060,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           >
             <div className="flex items-center gap-2">
               <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span className="font-semibold text-xs">Light Mode</span>
+              <span className="font-semibold text-xs">{t.lightModeLabel || 'Light Mode'}</span>
             </div>
             {theme === 'light' && (
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">Active</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                {lang === 'ta' ? 'செயலில்' : lang === 'te' ? 'యాక్టివ్' : lang === 'kn' ? 'ಸಕ್ರಿಯ' : 'Active'}
+              </span>
             )}
           </button>
 
@@ -1063,10 +1083,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           >
             <div className="flex items-center gap-2">
               <Moon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="font-semibold text-xs">Dark Mode</span>
+              <span className="font-semibold text-xs">{t.darkModeLabel || 'Dark Mode'}</span>
             </div>
             {theme === 'dark' && (
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-[#1fa85a] dark:text-[#6df59a]">Active</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-[#1fa85a] dark:text-[#6df59a]">
+                {lang === 'ta' ? 'செயலில்' : lang === 'te' ? 'యాక్టివ్' : lang === 'kn' ? 'ಸಕ್ರಿಯ' : 'Active'}
+              </span>
             )}
           </button>
         </div>
@@ -1081,16 +1103,16 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </div>
             <div>
               <h2 className="font-sora font-bold text-sm text-slate-900 dark:text-white">
-                {t.authSession} / Account Security
+                {t.accountSecurityTitle || `${t.authSession} / Account Security`}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                Manage your active tractor operator session, switch roles, or securely sign out.
+                {t.accountSecuritySubtitle || 'Manage your active tractor operator session, switch roles, or securely sign out.'}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#1fa85a] dark:text-[#6df59a] border border-emerald-500/20 text-[11px] font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Active Session</span>
+            <span>{lang === 'ta' ? 'செயலில் உள்ள அமர்வு' : lang === 'te' ? 'క్రియాశీల సెషన్' : lang === 'kn' ? 'ಸಕ್ರಿಯ ಅಧಿವೇಶನ' : 'Active Session'}</span>
           </span>
         </div>
 
@@ -1106,14 +1128,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                   {currentUser?.name || 'Tractor Operator'}
                 </h3>
                 <span className="px-2 py-0.2 rounded-md bg-emerald-500/20 text-[#1fa85a] dark:text-[#6df59a] text-[10px] font-bold uppercase">
-                  {currentUser?.role === 'Owner' ? 'Tractor Owner' : 'Tractor Driver'}
+                  {currentUser?.role === 'Owner' ? (t.fleetOwner || 'Tractor Owner') : (t.tractorDriver || 'Tractor Driver')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
                 {currentUser?.email || ''}
               </p>
               <p className="text-[10px] text-slate-400 dark:text-neutral-500 font-mono mt-0.5">
-                Phone: {currentUser?.phone || '+91 94433 88123'}
+                {lang === 'ta' ? 'கைபேசி' : lang === 'te' ? 'ఫోన్' : lang === 'kn' ? 'ದೂರವಾಣಿ' : 'Phone'}: {currentUser?.phone || '+91 94433 88123'}
               </p>
             </div>
           </div>

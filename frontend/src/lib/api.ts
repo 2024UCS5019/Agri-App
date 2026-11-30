@@ -616,6 +616,10 @@ export const getLocalDrivers = (): Driver[] => {
       let changed = false;
       parsed = parsed.map((d: Driver) => {
         const updated = { ...d };
+        if (updated.name === 'Muthu Kumar' || updated.name === 'Muthu') {
+          updated.name = 'Karthik Raja';
+          changed = true;
+        }
         if (typeof updated.joinedDate === 'string' && updated.joinedDate.includes('2026')) {
           updated.joinedDate = updated.joinedDate.replace(/2026/g, '2025');
           changed = true;
@@ -794,7 +798,12 @@ export const getLocalTractorServiceConfig = (): TractorServiceConfig => {
       localStorage.setItem('agri_service_config', JSON.stringify(DEFAULT_TRACTOR_SERVICE_CONFIG));
       return DEFAULT_TRACTOR_SERVICE_CONFIG;
     }
-    return { ...DEFAULT_TRACTOR_SERVICE_CONFIG, ...JSON.parse(raw) };
+    const parsed = { ...DEFAULT_TRACTOR_SERVICE_CONFIG, ...JSON.parse(raw) };
+    if (parsed.serviceName === 'Muthu Tractor Fleet' || parsed.serviceName?.toLowerCase().includes('muthu tractor')) {
+      parsed.serviceName = 'Agri-App Tractor Fleet';
+      localStorage.setItem('agri_service_config', JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return DEFAULT_TRACTOR_SERVICE_CONFIG;
   }

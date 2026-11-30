@@ -36,9 +36,9 @@ export const LanguageSwitcher: React.FC<{ compact?: boolean }> = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-44 rounded-2xl bg-neutral-900/95 border border-white/15 shadow-2xl backdrop-blur-xl p-1.5 z-50 animate-fadeIn">
+        <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-neutral-900/98 border border-white/20 shadow-2xl backdrop-blur-2xl p-1.5 z-50 animate-fadeIn">
           <div className="px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider text-neutral-400 border-b border-white/5 mb-1">
-            Select Language
+            {lang === 'ta' ? 'மொழியைத் தேர்ந்தெடுக்கவும்' : lang === 'te' ? 'భాషను ఎంచుకోండి' : lang === 'kn' ? 'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Select Language'}
           </div>
           {LANGUAGES.map((item) => {
             const isSelected = item.code === lang;

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Bill, Driver, Stats, User, ActiveTab } from '@/types';
 import { driversAPI, getLocalTractorServiceConfig } from '@/lib/api';
 import { useTheme } from '@/context/ThemeContext';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   Sparkles,
   Users,
@@ -63,6 +64,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
   addToast,
 }) => {
   const { theme } = useTheme();
+  const { t, lang } = useLanguage();
 
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [selectedDriverId, setSelectedDriverId] = useState<string>('drv_101');
@@ -77,7 +79,14 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('agri_owner_ai_analysis');
-        if (saved) return JSON.parse(saved);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (JSON.stringify(parsed).toLowerCase().includes('muthu')) {
+            localStorage.removeItem('agri_owner_ai_analysis');
+          } else {
+            return parsed;
+          }
+        }
       } catch {
         // ignore
       }
@@ -223,14 +232,14 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
   // Helper for 2060 Hexagonal Spider / Radar Chart
   // 6 Axes: [Fuel Economy, Tilling Speed, Precision Depth, Machine Safety, Farmer CSAT, Acreage Output]
-  const radarAxes = [
-    { label: 'Fuel Economy', angle: 0 },
-    { label: 'Tilling Speed', angle: 60 },
-    { label: 'Precision Depth', angle: 120 },
-    { label: 'Machine Safety', angle: 180 },
-    { label: 'Farmer CSAT', angle: 240 },
-    { label: 'Acreage Output', angle: 300 },
-  ];
+  const radarAxes = useMemo(() => [
+    { label: t.radarFuelEconomy || 'Fuel Economy', angle: 0 },
+    { label: t.radarTillingSpeed || 'Tilling Speed', angle: 60 },
+    { label: t.radarPrecisionDepth || 'Precision Depth', angle: 120 },
+    { label: t.radarMachineCare || 'Machine Care', angle: 180 },
+    { label: t.radarFarmerCsat || 'Farmer CSAT', angle: 240 },
+    { label: t.radarAcreageOutput || 'Acreage Output', angle: 300 },
+  ], [t]);
 
   // Calculate polygon coordinates for Driver vs Benchmark
   const getRadarPolygon = (
@@ -515,24 +524,23 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
                 <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400" />
-                Quantum Fleet Commander
+                {t.quantumFleetCommander || 'Quantum Fleet Commander'}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
                 <Activity className="w-3 h-3 animate-spin [animation-duration:12s]" />
-                Neural Sync 99.8%
+                {lang === 'ta' ? 'AI இணைப்பு 99.8%' : lang === 'te' ? 'న్యూరల్ సింక్ 99.8%' : lang === 'kn' ? 'ನ್ಯೂರಲ್ ಸಿಂಕ್ 99.8%' : 'Neural Sync 99.8%'}
               </span>
               <span className="text-[11px] font-mono text-slate-400">
-                {hudTime || 'LIVE TELEMETRY'}
+                {hudTime || (lang === 'ta' ? 'நிகழ்நேர தொலைநிலை' : 'LIVE TELEMETRY')}
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black font-sora tracking-tight text-white flex items-center gap-3">
-              Driver Performance & AI Telemetry Hub
+              {t.ownerAiHubTitle || 'Driver Performance & AI Telemetry Hub'}
               <Sparkles className="w-6 h-6 text-emerald-400" />
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-              Real-time quantum telemetry analyzing operator tilling precision, diesel fuel conservation,
-              acreage yield, and AI-predicted machinery wear across the tractor fleet.
+              {t.ownerAiHubSubtitle || 'Real-time quantum telemetry analyzing operator tilling precision, diesel fuel conservation, acreage yield, and AI-predicted machinery wear across the tractor fleet.'}
             </p>
           </div>
 
@@ -541,34 +549,40 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
               <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
                 <Fuel className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Fleet Fuel Eco</span>
+                <span>{t.fleetFuelEco || 'Fleet Fuel Eco'}</span>
               </div>
               <div className="mt-1 text-xl font-black text-emerald-400 font-sora">
-                {fleetAverages.avgFuel} <span className="text-xs font-normal text-slate-400">L/hr</span>
+                {fleetAverages.avgFuel} <span className="text-xs font-normal text-slate-400">{lang === 'ta' ? 'லி/மணி' : 'L/hr'}</span>
               </div>
-              <span className="text-[10px] text-emerald-300/80">↓ 14% vs Standard</span>
+              <span className="text-[10px] text-emerald-300/80">
+                {lang === 'ta' ? '↓ 14% டீசல் சேமிப்பு' : '↓ 14% vs Standard'}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
               <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
                 <Crosshair className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Precision Index</span>
+                <span>{t.precisionIndex || 'Precision Index'}</span>
               </div>
               <div className="mt-1 text-xl font-black text-cyan-300 font-sora">
                 {fleetAverages.avgPrecision}%
               </div>
-              <span className="text-[10px] text-cyan-400/80">Depth: 18cm Uniform</span>
+              <span className="text-[10px] text-cyan-400/80">
+                {lang === 'ta' ? 'ஆழம்: 18செ.மீ சீரானது' : 'Depth: 18cm Uniform'}
+              </span>
             </div>
 
             <div className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
               <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
                 <Star className="w-3.5 h-3.5 text-amber-400" />
-                <span>Farmer CSAT</span>
+                <span>{t.farmerCsat || 'Farmer CSAT'}</span>
               </div>
               <div className="mt-1 text-xl font-black text-amber-300 font-sora">
                 {fleetAverages.avgCsat} <span className="text-xs text-slate-400 font-normal">/ 5.0</span>
               </div>
-              <span className="text-[10px] text-amber-300/80">98% Satisfied</span>
+              <span className="text-[10px] text-amber-300/80">
+                {lang === 'ta' ? '98% திருப்தி' : '98% Satisfied'}
+              </span>
             </div>
           </div>
         </div>
@@ -584,11 +598,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-emerald-500" />
                 <h3 className="font-sora font-bold text-sm text-slate-900 dark:text-white">
-                  Active Operators Telemetry
+                  {t.activeOperatorsTelemetry || 'Active Operators Telemetry'}
                 </h3>
               </div>
               <span className="text-xs font-medium text-slate-500 dark:text-neutral-400">
-                Select operator to inspect telemetry radar
+                {t.selectOperatorInspect || 'Select operator to inspect telemetry radar'}
               </span>
             </div>
 
@@ -647,11 +661,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 <div className="flex items-center gap-2">
                   <Compass className="w-5 h-5 text-emerald-500 animate-spin [animation-duration:30s]" />
                   <h3 className="font-sora font-extrabold text-base text-slate-900 dark:text-white">
-                    Hexagonal Quantum Radar
+                    {t.hexagonalRadarTitle || 'Hexagonal Quantum Radar'}
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
-                  Multi-axial competency radar for <span className="font-bold text-emerald-600 dark:text-emerald-400">{selectedDriver?.name || 'Selected Driver'}</span> vs. Fleet Benchmark
+                  {t.multiAxialRadarDesc || 'Multi-axial competency radar for'} <span className="font-bold text-emerald-600 dark:text-emerald-400">{selectedDriver?.name || 'Selected Driver'}</span> {t.vsFleetBenchmark || 'vs. Fleet Benchmark'}
                 </p>
               </div>
 
@@ -663,7 +677,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="w-3 h-0.5 bg-cyan-400 border-dashed" />
-                  <span className="text-slate-500 dark:text-neutral-400">Fleet Benchmark</span>
+                  <span className="text-slate-500 dark:text-neutral-400">{lang === 'ta' ? 'சராசரி தரம்' : lang === 'te' ? 'సగటు ప్రమాణం' : lang === 'kn' ? 'ಫ್ಲೀಟ್ ಮಾನದಂಡ' : 'Fleet Benchmark'}</span>
                 </div>
               </div>
             </div>
@@ -805,7 +819,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-700 dark:text-neutral-300">
-                      Tilling Precision Depth
+                      {t.tillingPrecisionDepth || 'Tilling Precision Depth'}
                     </span>
                     <span className="text-xs font-black text-emerald-500 font-sora">
                       {selectedDriver?.precisionScore}%
@@ -820,10 +834,10 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-xs font-bold text-slate-700 dark:text-neutral-300">
-                      Diesel Fuel Economy
+                      {t.dieselFuelEconomy || 'Diesel Fuel Economy'}
                     </span>
                     <span className="text-xs font-black text-cyan-400 font-sora">
-                      {selectedDriver?.fuelEfficiency} L/hr
+                      {selectedDriver?.fuelEfficiency} {lang === 'ta' ? 'லி/மணி' : 'L/hr'}
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
@@ -835,7 +849,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-xs font-bold text-slate-700 dark:text-neutral-300">
-                      Machine Care & Zero Breakdown
+                      {t.machineCareZeroBreakdown || 'Machine Care & Zero Breakdown'}
                     </span>
                     <span className="text-xs font-black text-amber-400 font-sora">
                       {selectedDriver?.safetyIndex}%
@@ -857,7 +871,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                       className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      <span>WhatsApp Kudos</span>
+                      <span>{t.sendWhatsAppKudos || 'WhatsApp Kudos'}</span>
                     </button>
                     <button
                       type="button"
@@ -869,7 +883,9 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                       }
                       className="py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-neutral-800 text-slate-700 dark:text-slate-200 font-bold text-xs hover:border-emerald-500 transition-all"
                     >
-                      {selectedDriver.status === 'On Duty' ? 'Set Available' : 'Set On Duty'}
+                      {selectedDriver.status === 'On Duty'
+                        ? (lang === 'ta' ? 'ஓய்வில் அமை' : lang === 'te' ? 'విశ్రాంతిగా మార్చండి' : lang === 'kn' ? 'ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ' : 'Set Available')
+                        : (lang === 'ta' ? 'பணியில் அமை' : lang === 'te' ? 'పనిలో ఉంచండి' : lang === 'kn' ? 'ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Set On Duty')}
                     </button>
                   </div>
                 )}
@@ -884,11 +900,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-cyan-400" />
                   <h3 className="font-sora font-extrabold text-base text-slate-900 dark:text-white">
-                    7-Day Quantum Output Spline
+                    {t.quantumOutputSpline || '7-Day Quantum Output Spline'}
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-neutral-400">
-                  Continuous performance wave for {selectedDriver?.name || 'Driver'}
+                  {t.continuousPerformanceWave || 'Continuous performance wave for'} {selectedDriver?.name || 'Driver'}
                 </p>
               </div>
 
@@ -903,7 +919,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                       : 'text-slate-600 dark:text-neutral-400'
                   }`}
                 >
-                  Revenue (₹)
+                  {t.tableRevenue || 'Revenue (₹)'}
                 </button>
                 <button
                   type="button"
@@ -914,7 +930,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                       : 'text-slate-600 dark:text-neutral-400'
                   }`}
                 >
-                  Fuel (L/hr)
+                  {t.tableFuelEco || 'Fuel'} ({lang === 'ta' ? 'லி/மணி' : 'L/hr'})
                 </button>
                 <button
                   type="button"
@@ -925,7 +941,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                       : 'text-slate-600 dark:text-neutral-400'
                   }`}
                 >
-                  Hours
+                  {t.hoursLegend || t.hours || 'Hours'}
                 </button>
               </div>
             </div>
@@ -1047,11 +1063,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 </div>
                 <div>
                   <h3 className="font-sora font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    Fleet AI Intelligence Engine
+                    {t.fleetAiEngineTitle || 'Fleet AI Intelligence Engine'}
                     <Sparkles className="w-4 h-4 text-emerald-500 animate-pulse" />
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Autonomous dispatch, diesel conservation &amp; profit synthesis
+                    {t.fleetAiEngineSubtitle || 'Autonomous dispatch, diesel conservation & profit synthesis'}
                   </p>
                 </div>
               </div>
@@ -1065,7 +1081,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
             {/* AI Prompt Input Bar */}
             <div className="space-y-2 relative z-10">
               <label className="block text-xs font-bold text-slate-700 dark:text-neutral-300">
-                Ask Fleet AI or Select Scenario:
+                {lang === 'ta' ? 'AI-யிடம் கேளுங்கள் அல்லது காட்சியைத் தேர்வுசெய்க:' : lang === 'te' ? 'AI ని అడగండి లేదా దృష్టాంతాన్ని ఎంచుకోండి:' : lang === 'kn' ? 'AI ಗೆ ಕೇಳಿ ಅಥವಾ ಸನ್ನಿವೇಶವನ್ನು ಆಯ್ಕೆಮಾಡಿ:' : 'Ask Fleet AI or Select Scenario:'}
               </label>
 
               <div className="flex gap-2">
@@ -1080,7 +1096,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                         handleRunFleetAi(ownerAiPrompt);
                       }
                     }}
-                    placeholder="e.g. How to save 15% fuel, driver bonus plan, wet soil plowing..."
+                    placeholder={t.askFleetAiPlaceholder || 'e.g. How to save 15% fuel, driver bonus plan, wet soil plowing...'}
                     className="w-full pl-3.5 pr-8 py-2.5 rounded-xl bg-slate-50 dark:bg-black/50 border border-slate-300 dark:border-white/15 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors font-medium shadow-inner"
                   />
                   {ownerAiPrompt && (
@@ -1102,18 +1118,18 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                   title="Run AI Telemetry Analysis"
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isAiProcessing ? 'animate-spin' : ''}`} />
-                  <span>{isAiProcessing ? 'Analyzing...' : 'Analyze'}</span>
+                  <span>{isAiProcessing ? (lang === 'ta' ? 'ஆய்வு நடக்கிறது...' : 'Analyzing...') : (t.analyzeBtn || 'Analyze')}</span>
                 </button>
               </div>
 
               {/* Quick AI Scenario Chips */}
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {[
-                  { id: 'fuel', label: '⛽ Cut Diesel 15%', prompt: 'How to reduce fleet diesel fuel consumption' },
-                  { id: 'bonus', label: '⭐ Driver Bonus', prompt: 'Calculate performance bonus for top drivers' },
-                  { id: 'season', label: '🌾 Seasonal Dispatch', prompt: 'Best machinery and attachment for current crop season' },
-                  { id: 'wear', label: '🛠️ Machinery Wear', prompt: 'Predictive machinery maintenance and engine oil check' },
-                  { id: 'revenue', label: '💰 Maximize Revenue', prompt: 'How to increase fleet revenue and collect dues' },
+                  { id: 'fuel', label: lang === 'ta' ? '⛽ 15% டீசல் சேமிப்பு' : '⛽ Cut Diesel 15%', prompt: 'How to reduce fleet diesel fuel consumption' },
+                  { id: 'bonus', label: lang === 'ta' ? '⭐ ஓட்டுநர் போனஸ்' : '⭐ Driver Bonus', prompt: 'Calculate performance bonus for top drivers' },
+                  { id: 'season', label: lang === 'ta' ? '🌾 பருவகால உழவு' : '🌾 Seasonal Dispatch', prompt: 'Best machinery and attachment for current crop season' },
+                  { id: 'wear', label: lang === 'ta' ? '🛠️ இயந்திர தேய்மானம்' : '🛠️ Machinery Wear', prompt: 'Predictive machinery maintenance and engine oil check' },
+                  { id: 'revenue', label: lang === 'ta' ? '💰 வருவாய் அதிகரிப்பு' : '💰 Maximize Revenue', prompt: 'How to increase fleet revenue and collect dues' },
                 ].map((chip) => (
                   <button
                     key={chip.id}
@@ -1159,28 +1175,36 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 {/* 4 Quantitative Metric Badges */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 block font-semibold">Financial Impact</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">
+                      {lang === 'ta' ? 'நிதி ஆதாயம்' : lang === 'te' ? 'ఆర్థిక ప్రభావం' : lang === 'kn' ? 'ಆರ್ಥಿಕ ಪ್ರಭಾವ' : 'Financial Impact'}
+                    </span>
                     <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-sora mt-0.5 block">
                       {aiAnalysisResult.financialImpact}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 block font-semibold">Fuel Eco Target</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">
+                      {lang === 'ta' ? 'டீசல் இலக்கு' : lang === 'te' ? 'ఇంధన లక్ష్యం' : lang === 'kn' ? 'ಇಂಧನ ಗುರಿ' : 'Fuel Eco Target'}
+                    </span>
                     <span className="text-xs font-black text-cyan-600 dark:text-cyan-400 font-sora mt-0.5 block">
                       {aiAnalysisResult.fuelTarget}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 block font-semibold">Top Operator</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">
+                      {lang === 'ta' ? 'முன்னணி ஓட்டுநர்' : lang === 'te' ? 'టాప్ ఆపరేటర్' : lang === 'kn' ? 'ಅಗ್ರ ಚಾಲಕ' : 'Top Operator'}
+                    </span>
                     <span className="text-xs font-bold text-slate-900 dark:text-white mt-0.5 block truncate">
                       {aiAnalysisResult.bestOperator}
                     </span>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 block font-semibold">Machinery Health</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">
+                      {lang === 'ta' ? 'இயந்திர ஆரோக்கியம்' : lang === 'te' ? 'మెషినరీ ఆరోగ్యం' : lang === 'kn' ? 'ಯಂತ್ರದ ಆರೋಗ್ಯ' : 'Machinery Health'}
+                    </span>
                     <span className="text-xs font-bold text-amber-600 dark:text-amber-400 mt-0.5 block truncate">
                       {aiAnalysisResult.machineryHealth}
                     </span>
@@ -1190,7 +1214,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 {/* Direct Actionable Recommendations */}
                 <div className="space-y-1.5 pt-1">
                   <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-500 dark:text-slate-400 block">
-                    Strategic AI Action Directives:
+                    {lang === 'ta' ? 'AI வியூக செயல்திட்ட வழிகாட்டுதல்கள்:' : lang === 'te' ? 'వ్యూహాత్మక AI చర్యలు:' : lang === 'kn' ? 'ಕಾರ್ಯತಂತ್ರದ AI ನಿರ್ದೇಶನಗಳು:' : 'Strategic AI Action Directives:'}
                   </span>
                   <div className="space-y-1">
                     {aiAnalysisResult.recommendations.map((rec, idx) => (
@@ -1258,15 +1282,15 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 </div>
                 <div>
                   <h3 className="font-sora font-extrabold text-base text-slate-900 dark:text-white">
-                    Operator Spotlight Telemetry
+                    {t.operatorSpotlight || 'Operator Spotlight Telemetry'}
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-neutral-400">
-                    Inspecting {selectedDriver?.name || 'Selected Driver'}
+                    {t.inspectingOperator || 'Inspecting'} {selectedDriver?.name || 'Selected Driver'}
                   </p>
                 </div>
               </div>
               <span className="text-xs font-black text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
-                Rank #{selectedDriver?.rank || 1}
+                {lang === 'ta' ? 'தரம்' : lang === 'te' ? 'ర్యాంక్' : lang === 'kn' ? 'ಶ್ರೇಣಿ' : 'Rank'} #{selectedDriver?.rank || 1}
               </span>
             </div>
 
@@ -1283,7 +1307,9 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Revenue</span>
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                      {t.totalRevenue || 'Revenue'}
+                    </span>
                     <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-sora">
                       ₹{selectedDriver.revenue.toLocaleString('en-IN')}
                     </span>
@@ -1293,21 +1319,21 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 {/* 3 Telemetry Quick Stats */}
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">Engine Hours</span>
+                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">{t.tableEngineHours || 'Engine Hours'}</span>
                     <span className="text-sm font-black text-slate-900 dark:text-white mt-0.5 block font-sora">
                       {selectedDriver.totalHoursCalculated}h
                     </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">Diesel Burn</span>
+                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">{t.tableFuelEco || 'Diesel Burn'}</span>
                     <span className="text-sm font-black text-cyan-600 dark:text-cyan-400 mt-0.5 block font-sora">
-                      {selectedDriver.fuelEfficiency} L/hr
+                      {selectedDriver.fuelEfficiency} {lang === 'ta' ? 'லி/மணி' : 'L/hr'}
                     </span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-neutral-950 border border-slate-200 dark:border-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">Farmer CSAT</span>
+                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">{t.tableFarmerCsat || 'Farmer CSAT'}</span>
                     <span className="text-sm font-black text-amber-500 mt-0.5 block font-sora">
                       ⭐ {selectedDriver.csatRating}/5.0
                     </span>
@@ -1318,7 +1344,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                 <div className="space-y-2.5 pt-1">
                   <div>
                     <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-neutral-400">Tilling Precision Depth</span>
+                      <span className="text-slate-600 dark:text-neutral-400">{t.tillingPrecisionDepth || 'Tilling Precision Depth'}</span>
                       <span className="text-emerald-500 font-bold">{selectedDriver.precisionScore}%</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-neutral-800 overflow-hidden">
@@ -1331,7 +1357,9 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
                   <div>
                     <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-neutral-400">Diesel Conservation Rating</span>
+                      <span className="text-slate-600 dark:text-neutral-400">
+                        {lang === 'ta' ? 'டீசல் சேமிப்பு மதிப்பீடு' : lang === 'te' ? 'డీజిల్ పరిరక్షణ రేటింగ్' : lang === 'kn' ? 'ಡೀಸೆಲ್ ಉಳಿತಾಯ ರೇಟಿಂಗ್' : 'Diesel Conservation Rating'}
+                      </span>
                       <span className="text-cyan-500 font-bold">
                         {Math.round(((4.5 - selectedDriver.fuelEfficiency) / 1.0) * 100)}%
                       </span>
@@ -1346,7 +1374,9 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
                   <div>
                     <div className="flex justify-between text-xs font-semibold mb-1">
-                      <span className="text-slate-600 dark:text-neutral-400">Machine Care & Safety Index</span>
+                      <span className="text-slate-600 dark:text-neutral-400">
+                        {lang === 'ta' ? 'இயந்திர பாதுகாப்பு குறியீடு' : lang === 'te' ? 'మెషిన్ కేర్ & సేఫ్టీ ఇండెక్స్' : lang === 'kn' ? 'ಯಂತ್ರ ಸುರಕ್ಷತೆ ಸೂಚ್ಯಂಕ' : 'Machine Care & Safety Index'}
+                      </span>
                       <span className="text-amber-500 font-bold">{selectedDriver.safetyIndex}%</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-neutral-800 overflow-hidden">
@@ -1365,7 +1395,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                   className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-95 transition-all"
                 >
                   <Share2 className="w-4 h-4" />
-                  <span>Send WhatsApp Commendation to {selectedDriver.name}</span>
+                  <span>{t.sendWhatsAppCommendation || 'Send WhatsApp Commendation to'} {selectedDriver.name}</span>
                 </button>
               </div>
             )}
@@ -1378,11 +1408,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
           <div>
             <h3 className="font-sora font-extrabold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-              Fleet Driver Performance & Dispatch Ledger
+              {t.performanceLedgerTitle || 'Fleet Driver Performance & Dispatch Ledger'}
               <BadgeCheck className="w-5 h-5 text-emerald-500" />
             </h3>
             <p className="text-xs text-slate-500 dark:text-neutral-400">
-              Complete ranking matrix covering jobs, revenue, diesel consumption, and machine safety
+              {t.performanceLedgerSubtitle || 'Complete ranking matrix covering jobs, revenue, diesel consumption, and machine safety'}
             </p>
           </div>
 
@@ -1391,7 +1421,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
             onClick={() => onNavigateTab('drivers')}
             className="py-2 px-3.5 rounded-xl border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold text-xs flex items-center gap-1.5 self-start sm:self-auto transition-all"
           >
-            <span>Manage Driver Profiles & Wages</span>
+            <span>{t.manageDriverProfilesBtn || 'Manage Driver Profiles & Wages'}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -1400,15 +1430,15 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 dark:border-white/10 text-slate-500 dark:text-neutral-400 uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-3">Rank & Driver</th>
-                <th className="py-3 px-3">Assigned Tractor</th>
-                <th className="py-3 px-3 text-right">Revenue (₹)</th>
-                <th className="py-3 px-3 text-right">Engine Hours</th>
-                <th className="py-3 px-3 text-center">Fuel Eco</th>
-                <th className="py-3 px-3 text-center">Precision Depth</th>
-                <th className="py-3 px-3 text-center">Farmer CSAT</th>
-                <th className="py-3 px-3 text-center">Status</th>
-                <th className="py-3 px-3 text-right">Action</th>
+                <th className="py-3 px-3">{t.tableRankDriver || 'Rank & Driver'}</th>
+                <th className="py-3 px-3">{t.tableAssignedTractor || 'Assigned Tractor'}</th>
+                <th className="py-3 px-3 text-right">{t.tableRevenue || 'Revenue (₹)'}</th>
+                <th className="py-3 px-3 text-right">{t.tableEngineHours || 'Engine Hours'}</th>
+                <th className="py-3 px-3 text-center">{t.tableFuelEco || 'Fuel Eco'}</th>
+                <th className="py-3 px-3 text-center">{t.tablePrecisionDepth || 'Precision Depth'}</th>
+                <th className="py-3 px-3 text-center">{t.tableFarmerCsat || 'Farmer CSAT'}</th>
+                <th className="py-3 px-3 text-center">{t.tableStatus || 'Status'}</th>
+                <th className="py-3 px-3 text-right">{t.tableAction || 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/5">
@@ -1455,7 +1485,7 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
 
                   <td className="py-3.5 px-3 text-center">
                     <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
-                      {driver.fuelEfficiency} L/hr
+                      {driver.fuelEfficiency} {lang === 'ta' ? 'லி/மணி' : 'L/hr'}
                     </span>
                   </td>
 
@@ -1484,7 +1514,11 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
                           : 'bg-slate-200 dark:bg-white/10 text-slate-500'
                       }`}
                     >
-                      {driver.status}
+                      {driver.status === 'On Duty'
+                        ? (lang === 'ta' ? 'பணியில்' : lang === 'te' ? 'పనిలో' : lang === 'kn' ? 'ಕರ್ತವ್ಯದಲ್ಲಿದ್ದಾರೆ' : 'On Duty')
+                        : driver.status === 'Available'
+                        ? (lang === 'ta' ? 'தயார்' : lang === 'te' ? 'అందుబాటులో' : lang === 'kn' ? 'ಲಭ್ಯವಿದೆ' : 'Available')
+                        : driver.status}
                     </button>
                   </td>
 
