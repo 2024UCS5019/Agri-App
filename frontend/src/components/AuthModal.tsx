@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { User } from '@/types';
 import { authAPI } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
@@ -113,7 +113,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleGoogleCredential = async (credential: string) => {
+  const handleGoogleCredential = useCallback(async (credential: string) => {
     setLoading(true);
     setErrorMsg(null);
     try {
@@ -137,7 +137,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [onAuthSuccess, onClose]);
+
+  const handleGoogleError = useCallback((err: string) => {
+    setErrorMsg(err);
+  }, []);
 
   const handleRoleChosen = async (role: 'Owner' | 'Driver') => {
     if (!pendingGoogleUser) return;
@@ -236,7 +240,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 items-end">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
                       {t.roleCategory}
@@ -325,7 +329,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* Official Google Identity Services Sign In */}
             <GoogleSignInButton
               onSuccess={handleGoogleCredential}
-              onError={(err) => setErrorMsg(err)}
+              onError={handleGoogleError}
               loading={loading}
             />
           </form>

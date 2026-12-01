@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { AlertCircle } from 'lucide-react';
 
@@ -24,19 +24,31 @@ interface GoogleSignInButtonProps {
   loading?: boolean;
 }
 
-export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
+const GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
+
+const GoogleSignInButtonInner: React.FC<GoogleSignInButtonProps> = ({
   onSuccess,
   onError,
   loading = false,
 }) => {
   const { theme } = useTheme();
   const buttonContainerRef = useRef<HTMLDivElement>(null);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [clientMissing, setClientMissing] = useState(false);
 
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  // 1. Load Google Identity Services script
+  // 1. Load Google Identity Services script once
   useEffect(() => {
     if (!clientId) {
       setClientMissing(true);
@@ -48,20 +60,38 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       return;
     }
 
+    const handleLoad = () => setScriptLoaded(true);
+    const handleError = () =>
+      onErrorRef.current('Failed to load Google Identity Services. Check your internet connection.');
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${GSI_SCRIPT_SRC}"]`
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener('load', handleLoad);
+      existingScript.addEventListener('error', handleError);
+      return () => {
+        existingScript.removeEventListener('load', handleLoad);
+        existingScript.removeEventListener('error', handleError);
+      };
+    }
+
     const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
+    script.src = GSI_SCRIPT_SRC;
     script.async = true;
     script.defer = true;
-    script.onload = () => setScriptLoaded(true);
-    script.onerror = () => onError('Failed to load Google Identity Services. Check your internet connection.');
+    script.addEventListener('load', handleLoad);
+    script.addEventListener('error', handleError);
     document.body.appendChild(script);
 
     return () => {
-      // Keep script for caching
+      script.removeEventListener('load', handleLoad);
+      script.removeEventListener('error', handleError);
     };
-  }, [clientId, onError]);
+  }, [clientId]);
 
-  // 2. Initialize GIS and render official button
+  // 2. Initialize GIS and render official button (only when scriptLoaded, theme, or clientId changes)
   useEffect(() => {
     if (!scriptLoaded || !buttonContainerRef.current || !clientId) return;
 
@@ -70,14 +100,18 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         client_id: clientId,
         callback: (response: { credential?: string }) => {
           if (response?.credential) {
-            onSuccess(response.credential);
+            onSuccessRef.current(response.credential);
           } else {
-            onError('Google did not return valid credentials. Please try again.');
+            onErrorRef.current('Google did not return valid credentials. Please try again.');
           }
         },
         auto_select: false,
         cancel_on_tap_outside: true,
       });
+
+      const containerWidth = buttonContainerRef.current.clientWidth;
+      const buttonWidth =
+        containerWidth > 0 ? Math.max(220, Math.min(360, Math.floor(containerWidth))) : 320;
 
       // Clear any prior rendered child elements
       buttonContainerRef.current.innerHTML = '';
@@ -89,13 +123,13 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         text: 'continue_with',
         shape: 'rectangular',
         logo_alignment: 'left',
-        width: 340,
+        width: buttonWidth,
       });
     } catch (err: any) {
       console.error('Error rendering Google button:', err);
-      onError(err?.message || 'Error rendering Google Sign-In.');
+      onErrorRef.current(err?.message || 'Error rendering Google Sign-In.');
     }
-  }, [scriptLoaded, theme, clientId, onSuccess, onError]);
+  }, [scriptLoaded, theme, clientId]);
 
   if (clientMissing) {
     return (
@@ -113,7 +147,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       {/* Official Google Identity Services Render Target */}
       <div
         ref={buttonContainerRef}
-        className={`w-full flex justify-center transition-opacity ${
+        className={`w-full flex justify-center min-h-[40px] transition-opacity ${
           loading ? 'opacity-40 pointer-events-none' : 'opacity-100'
         }`}
       />
@@ -126,3 +160,5 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     </div>
   );
 };
+
+export const GoogleSignInButton = memo(GoogleSignInButtonInner);

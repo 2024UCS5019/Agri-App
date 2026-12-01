@@ -99,6 +99,18 @@ export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [prefilledDriver, setPrefilledDriver] = useState<string>('');
 
+  // Auth state (declared before background timer effect)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return Boolean(localStorage.getItem('agri_token') && localStorage.getItem('agri_user'));
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
   // Active Tractor Work Session (Persistent & global across all tabs and reloads)
   const [activeSession, setActiveSession] = useState<ActiveTractorSession | null>(() => {
     if (typeof window !== 'undefined') {
@@ -110,20 +122,24 @@ export default function Home() {
     return activeSession ? computeLiveSeconds(activeSession) : 0;
   });
 
-  // Keep live seconds ticking continuously in the background across all tabs
+  // Keep live seconds ticking continuously only while authenticated with an active running session
   useEffect(() => {
+    if (!isAuthenticated || !activeSession?.isRunning) {
+      return;
+    }
+
     const interval = setInterval(() => {
       const sess = getActiveSession();
-      setActiveSession(sess);
-      if (sess) {
+      if (sess && sess.isRunning) {
         setLiveSessionSeconds(computeLiveSeconds(sess));
       } else {
-        setLiveSessionSeconds(0);
+        setActiveSession(sess);
+        setLiveSessionSeconds(sess ? computeLiveSeconds(sess) : 0);
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated, activeSession?.isRunning]);
 
   // Listen to cross-component or cross-tab session broadcast events
   useEffect(() => {
@@ -158,16 +174,6 @@ export default function Home() {
   };
 
   // Auth & User state
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        return Boolean(localStorage.getItem('agri_token') && localStorage.getItem('agri_user'));
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  });
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [user, setUser] = useState<User>({
     name: 'Agri Operator',

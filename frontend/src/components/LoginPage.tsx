@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { User } from '@/types';
 import { authAPI } from '@/lib/api';
 import { useLanguage } from '@/context/LanguageContext';
@@ -113,7 +113,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     }
   };
 
-  const handleGoogleCredential = async (credential: string) => {
+  const handleGoogleCredential = useCallback(async (credential: string) => {
     setLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -137,7 +137,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [onLoginSuccess]);
+
+  const handleGoogleError = useCallback((err: string) => {
+    setErrorMsg(err);
+  }, []);
 
   const handleRoleChosen = async (role: 'Owner' | 'Driver') => {
     if (!pendingGoogleUser) return;
@@ -161,7 +165,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-100 dark:bg-[#060910] text-slate-900 dark:text-slate-100 flex flex-col justify-between relative overflow-hidden selection:bg-emerald-500 selection:text-black transition-colors duration-200">
+    <div className="min-h-screen w-full bg-slate-100 dark:bg-[#060910] text-slate-900 dark:text-slate-100 flex flex-col justify-between relative overflow-x-hidden selection:bg-emerald-500 selection:text-black transition-colors duration-200">
       {/* Ambient background glows */}
       <div className="absolute top-[-150px] left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-[-100px] left-[-100px] w-[400px] h-[400px] bg-teal-500/5 rounded-full blur-[120px] pointer-events-none" />
@@ -277,7 +281,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 items-end">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
                       {t.roleCategory}
@@ -375,7 +379,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             {/* Official Google Identity Services Sign In */}
             <GoogleSignInButton
               onSuccess={handleGoogleCredential}
-              onError={(err) => setErrorMsg(err)}
+              onError={handleGoogleError}
               loading={loading}
             />
           </form>
