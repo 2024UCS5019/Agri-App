@@ -119,4 +119,37 @@ export interface ActiveTractorSession {
   lastUpdated: number;
 }
 
-export type ActiveTab = 'billing' | 'manual-bill' | 'history' | 'analytics' | 'profile' | 'drivers' | 'settings' | 'loader' | 'owner-dashboard';
+export type ActiveTab = 'billing' | 'manual-bill' | 'history' | 'analytics' | 'profile' | 'drivers' | 'settings' | 'loader' | 'owner-dashboard' | 'ai-chat';
+
+export interface AiChatReply {
+  answer: string;
+  steps: string[];
+  cost: string;
+  warning: string;
+  confidence: number;
+  followups: string[];
+}
+
+export interface AiChatHistoryItem {
+  _id?: string;
+  userId: string;
+  question: string;
+  crop: string;
+  soil: string;
+  implement: string;
+  language: 'en' | 'ta';
+  reply: AiChatReply;
+  createdAt?: string;
+}
+
+export interface WorkNoteItem {
+  _id?: string;
+  userId: string;
+  question: string;
+  answer: string;
+  crop?: string;
+  soil?: string;
+  implement?: string;
+  cost?: string;
+  createdAt?: string;
+}

@@ -435,3 +435,35 @@ body,
   animation: modalScaleUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   2062 AI CHAT BREATHING ORB & SHIMMER ANIMATIONS
+   ══════════════════════════════════════════════════════════════════ */
+@keyframes orbBreathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.35), 0 0 40px rgba(52, 211, 153, 0.2);
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 0 32px rgba(16, 185, 129, 0.65), 0 0 65px rgba(110, 231, 183, 0.35);
+  }
+}
+
+@keyframes aiShimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  50%, 100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-orb-breathe {
+  animation: orbBreathe 3.2s ease-in-out infinite;
+}
+
+.animate-ai-shimmer {
+  animation: aiShimmerSweep 3.8s ease-in-out infinite;
+}
+
+

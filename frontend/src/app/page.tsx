@@ -24,6 +24,7 @@ import { LeafRingLoader } from '@/components/LeafRingLoader';
 import { ManageDriversSection } from '@/components/ManageDriversSection';
 import { SettingsSection } from '@/components/SettingsSection';
 import { OwnerDashboardSection } from '@/components/OwnerDashboardSection';
+import { AiChatSection } from '@/components/AiChatSection';
 import { ProfilePopupModal } from '@/components/ProfilePopupModal';
 import { AnimatedTractorLogo } from '@/components/AnimatedTractorLogo';
 import { useLanguage } from '@/context/LanguageContext';
@@ -73,6 +74,7 @@ const VALID_TABS: ActiveTab[] = [
   'drivers',
   'settings',
   'loader',
+  'ai-chat',
   'owner-dashboard',
 ];
 
@@ -701,41 +703,68 @@ export default function Home() {
                 <span>{t.profile}</span>
               </button>
 
-              {/* Owner Features: Manage Drivers below Profile & Fleet, Owner AI Hub below Manage Drivers */}
+              {/* Owner Features: Manage Drivers below Profile & Fleet */}
               {user.role === 'Owner' && (
-                <>
-                  <button
-                    onClick={() => {
-                      handleTabChange('drivers');
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all ${
-                      activeTab === 'drivers'
-                        ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
-                        : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 border border-transparent'
-                    }`}
-                  >
-                    <Users className={`w-5 h-5 ${activeTab === 'drivers' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-neutral-400'}`} />
-                    <span>{t.manageDrivers}</span>
-                  </button>
+                <button
+                  onClick={() => {
+                    handleTabChange('drivers');
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all ${
+                    activeTab === 'drivers'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
+                      : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 border border-transparent'
+                  }`}
+                >
+                  <Users className={`w-5 h-5 ${activeTab === 'drivers' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-neutral-400'}`} />
+                  <span>{t.manageDrivers}</span>
+                </button>
+              )}
 
-                  <button
-                    onClick={() => {
-                      handleTabChange('owner-dashboard');
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all ${
-                      activeTab === 'owner-dashboard'
-                        ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
-                        : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 border border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Cpu className={`w-5 h-5 ${activeTab === 'owner-dashboard' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-neutral-400'}`} />
-                      <span>{t.ownerDashboard || 'Owner AI Hub'}</span>
-                    </div>
-                  </button>
-                </>
+              {/* AI Chat (Visible to Owners & Drivers, positioned right above Owner AI Hub) */}
+              <button
+                onClick={() => {
+                  handleTabChange('ai-chat');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all relative overflow-hidden ${
+                  activeTab === 'ai-chat'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
+                    : 'bg-emerald-50/60 dark:bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/20'
+                }`}
+              >
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
+                <div className="flex items-center gap-3 relative z-10">
+                  <div className="relative">
+                    <span className="text-base leading-none font-bold text-emerald-500">✦</span>
+                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500" />
+                  </div>
+                  <span>{t.aiChat || 'AI Chat'}</span>
+                </div>
+                <span className="relative z-10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
+                  NEW
+                </span>
+              </button>
+
+              {/* Owner AI Hub */}
+              {user.role === 'Owner' && (
+                <button
+                  onClick={() => {
+                    handleTabChange('owner-dashboard');
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all ${
+                    activeTab === 'owner-dashboard'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
+                      : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Cpu className={`w-5 h-5 ${activeTab === 'owner-dashboard' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-neutral-400'}`} />
+                    <span>{t.ownerDashboard || 'Owner AI Hub'}</span>
+                  </div>
+                </button>
               )}
 
               {/* Settings */}
@@ -969,6 +998,13 @@ export default function Home() {
               onLogout={handleLogout}
               onOpenAuthModal={() => setAuthModalOpen(true)}
               onNavigateToSettings={() => handleTabChange('settings')}
+            />
+          )}
+
+          {activeTab === 'ai-chat' && (
+            <AiChatSection
+              currentUser={user}
+              addToast={addToast}
             />
           )}
 

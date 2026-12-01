@@ -66,7 +66,7 @@ export function Sidebar({
   const displayRole = isOwner ? t.fleetOwner : t.tractorDriver;
   const initial = displayName.charAt(0).toUpperCase();
 
-  const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: number | string }[] = [
+  const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: number | string; isAiChat?: boolean }[] = [
     {
       id: 'billing',
       label: t.newBill,
@@ -78,8 +78,17 @@ export function Sidebar({
     { id: 'analytics', label: t.analytics, icon: <BarChart3 className="w-5 h-5" /> },
     { id: 'profile', label: t.profile, icon: <UserCheck className="w-5 h-5" /> },
     ...(isOwner
+      ? [{ id: 'drivers' as ActiveTab, label: t.manageDrivers, icon: <Users className="w-5 h-5" /> }]
+      : []),
+    {
+      id: 'ai-chat',
+      label: t.aiChat || 'AI Chat',
+      icon: <span className="text-lg leading-none font-bold text-emerald-500">✦</span>,
+      badge: 'NEW',
+      isAiChat: true,
+    },
+    ...(isOwner
       ? [
-          { id: 'drivers' as ActiveTab, label: t.manageDrivers, icon: <Users className="w-5 h-5" /> },
           {
             id: 'owner-dashboard' as ActiveTab,
             label: t.ownerDashboard || 'Owner AI Hub',
@@ -154,30 +163,45 @@ export function Sidebar({
                   setActiveTab(item.id);
                 }
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-sora text-sm font-semibold transition-all relative ${
+              className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-sora text-sm font-semibold transition-all relative overflow-hidden ${
                 isActive
                   ? theme === 'dark'
                     ? 'bg-gradient-to-r from-emerald-500/15 to-emerald-500/5 text-emerald-400 border border-emerald-500/30 shadow-emerald-glow'
                     : 'bg-emerald-50 text-emerald-700 border border-emerald-500/40 shadow-sm'
+                  : item.isAiChat
+                  ? theme === 'dark'
+                    ? 'bg-emerald-500/5 text-emerald-300 hover:bg-emerald-500/15 border border-emerald-500/20'
+                    : 'bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70 border border-emerald-200/80'
                   : theme === 'dark'
                   ? 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
               } ${effectiveCollapsed ? 'justify-center' : ''}`}
             >
+              {item.isAiChat && (
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
+              )}
               {isActive && (
                 <div className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-emerald-500 shadow-[0_0_10px_#10b981]" />
               )}
-              <div className={`relative ${isActive ? (theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600') : (theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}`}>
+              <div className={`relative z-10 ${isActive ? (theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600') : (theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}`}>
                 {item.icon}
                 {item.id === 'billing' && isSessionActive && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] animate-ping" />
                 )}
+                {item.isAiChat && (
+                  <>
+                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]" />
+                  </>
+                )}
               </div>
-              {!effectiveCollapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
+              {!effectiveCollapsed && <span className="truncate flex-1 text-left relative z-10">{item.label}</span>}
               {!effectiveCollapsed && item.badge !== undefined && (
-                <span className={`px-2 py-0.5 text-xs font-bold rounded-full border ${
+                <span className={`relative z-10 px-2 py-0.5 text-xs font-bold rounded-full border ${
                   item.badge === 'LIVE'
                     ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 animate-pulse flex items-center gap-1 font-mono text-[10px]'
+                    : item.badge === 'NEW'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 text-[9px] font-black tracking-wider'
                     : theme === 'dark'
                     ? 'bg-white/10 text-slate-200 border-white/10'
                     : 'bg-slate-100 text-slate-700 border-slate-200'

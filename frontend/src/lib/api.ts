@@ -1,4 +1,4 @@
-import { ActiveTractorConfig, Bill, Driver, Stats, TractorServiceConfig, User } from '@/types';
+import { ActiveTractorConfig, AiChatHistoryItem, AiChatReply, Bill, Driver, Stats, TractorServiceConfig, User, WorkNoteItem } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -854,5 +854,115 @@ export const setLocalTractorServiceConfig = (config: TractorServiceConfig) => {
   } catch {
     // Storage quota
   }
+};
+
+// ── AI Chat & Work Notes API ──
+function getAiAuthHeaders(): Record<string, string> {
+  const token = getLocalToken();
+  const user = getLocalSession();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (user?.id || user?._id || user?.email) {
+    headers['x-user-id'] = String(user.id || user._id || user.email);
+  }
+  if (user?.email) {
+    headers['x-user-email'] = user.email;
+  }
+  return headers;
+}
+
+export const aiChatAPI = {
+  async ask(payload: {
+    question: string;
+    crop: string;
+    soil: string;
+    implement: string;
+    language: 'en' | 'ta';
+    history: { role: 'user' | 'assistant'; content: string }[];
+  }): Promise<{ success: boolean; chatId?: string; reply?: AiChatReply; createdAt?: string; message?: string }> {
+    const user = getLocalSession();
+    const res = await fetch(`${API_BASE_URL}/ai-chat`, {
+      method: 'POST',
+      headers: getAiAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({
+        ...payload,
+        userId: user?.id || user?._id || user?.email || 'agri_operator',
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Unable to reach AI advisor. Please retry.');
+    }
+    return data;
+  },
+
+  async getHistory(): Promise<AiChatHistoryItem[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai-chat/history`, {
+        method: 'GET',
+        headers: getAiAuthHeaders(),
+        credentials: 'include',
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.chats) ? data.chats : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async deleteHistory(id: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai-chat/history/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: getAiAuthHeaders(),
+        credentials: 'include',
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+
+  async saveWorkNote(payload: {
+    question: string;
+    answer: string;
+    crop?: string;
+    soil?: string;
+    implement?: string;
+    cost?: string;
+  }): Promise<{ success: boolean; note?: WorkNoteItem; message?: string }> {
+    const user = getLocalSession();
+    const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
+      method: 'POST',
+      headers: getAiAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({
+        ...payload,
+        userId: user?.id || user?._id || user?.email || 'agri_operator',
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Could not save to Work Notes.');
+    }
+    return data;
+  },
+
+  async getWorkNotes(): Promise<WorkNoteItem[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
+        method: 'GET',
+        headers: getAiAuthHeaders(),
+        credentials: 'include',
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.notes) ? data.notes : [];
+    } catch {
+      return [];
+    }
+  },
 };
 
