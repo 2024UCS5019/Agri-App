@@ -1103,7 +1103,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
             <button
               type="button"
               onClick={() => setAttachMenuOpen((prev) => !prev)}
-              className={`p-2.5 rounded-xl transition-all shrink-0 ${
+              className={`p-2 sm:p-2.5 rounded-xl transition-all shrink-0 ${
                 attachMenuOpen
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-white/5 dark:hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
@@ -1176,7 +1176,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
           <button
             type="button"
             onClick={handleOpenCamera}
-            className="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-white/5 dark:hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 transition-all shrink-0"
+            className="p-2 sm:p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-white/5 dark:hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 transition-all shrink-0"
             title={isTa ? 'கேமராவில் புகைப்படம் எடுக்க' : 'Take Photo with Camera'}
           >
             <Camera className="w-4 h-4" />
@@ -1186,7 +1186,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
           <button
             type="button"
             onClick={toggleVoiceInput}
-            className={`p-2.5 rounded-xl transition-all shrink-0 ${
+            className={`p-2 sm:p-2.5 rounded-xl transition-all shrink-0 ${
               isListening
                 ? 'bg-emerald-500 text-white animate-pulse shadow-md shadow-emerald-500/30'
                 : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-white/5 dark:hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
@@ -1218,7 +1218,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
           <button
             type="submit"
             disabled={(!inputText.trim() && !pendingAttachment) || isThinking}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-40 transition-all active:scale-95 shrink-0"
+            className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 disabled:opacity-40 transition-all active:scale-95 shrink-0"
           >
             <span className="hidden sm:inline">{isTa ? 'அனுப்பு' : 'Send'}</span>
             <Send className="w-3.5 h-3.5" />

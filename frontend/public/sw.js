@@ -1,5 +1,5 @@
 // Agri-App Service Worker for Offline PWA Support & PWABuilder Android APK
-const CACHE_NAME = 'agri-app-v3';
+const CACHE_NAME = 'agri-app-v4';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',

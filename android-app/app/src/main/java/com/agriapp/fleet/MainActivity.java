@@ -1,9 +1,11 @@
 package com.agriapp.fleet;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
@@ -11,8 +13,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -27,9 +31,21 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
+import java.io.File;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -44,7 +60,11 @@ public class MainActivity extends AppCompatActivity {
     private Button retryButton;
 
     private ValueCallback<Uri[]> filePathCallback;
-    private final static int FILE_CHOOSER_REQUEST_CODE = 1001;
+    private Uri cameraImageUri;
+    private PermissionRequest pendingWebPermissionRequest;
+
+    private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+    private static final int PERMISSION_REQUEST_CODE = 1002;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -83,6 +103,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setUseWideViewPort(true);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
 
         // Offline and caching capabilities
         if (isNetworkAvailable()) {
@@ -98,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
             cookieManager.setAcceptThirdPartyCookies(webView, true);
         }
 
-        // Download handling (for PDF invoices, spreadsheets, records)
+        // Download handling (for PDF invoices, CSV exports, records)
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
             try {
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
@@ -118,7 +140,6 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(MainActivity.this, "Downloading " + filename + "...", Toast.LENGTH_SHORT).show();
                 }
             } catch (Exception e) {
-                // Fallback to browser
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 startActivity(intent);
             }
@@ -170,24 +191,157 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
 
-            // File Chooser for uploads (operator profile, field receipts)
+            // Grant WebRTC Camera & Microphone permissions requested by AI Chat (Live Camera & Voice Mic)
             @Override
-            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    List<String> neededAndroidPerms = new ArrayList<>();
+                    for (String res : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) &&
+                                ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                                        != PackageManager.PERMISSION_GRANTED) {
+                            neededAndroidPerms.add(Manifest.permission.RECORD_AUDIO);
+                        }
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) &&
+                                ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                                        != PackageManager.PERMISSION_GRANTED) {
+                            neededAndroidPerms.add(Manifest.permission.CAMERA);
+                        }
+                    }
+
+                    if (!neededAndroidPerms.isEmpty()) {
+                        pendingWebPermissionRequest = request;
+                        ActivityCompat.requestPermissions(
+                                MainActivity.this,
+                                neededAndroidPerms.toArray(new String[0]),
+                                PERMISSION_REQUEST_CODE
+                        );
+                    } else {
+                        request.grant(request.getResources());
+                    }
+                });
+            }
+
+            // File Chooser + Camera Photo Capture for AI Chat (Take Photo, Upload Photo, Upload File)
+            @Override
+            public boolean onShowFileChooser(
+                    WebView webView,
+                    ValueCallback<Uri[]> filePathCallback,
+                    FileChooserParams fileChooserParams
+            ) {
                 if (MainActivity.this.filePathCallback != null) {
                     MainActivity.this.filePathCallback.onReceiveValue(null);
                 }
                 MainActivity.this.filePathCallback = filePathCallback;
+                cameraImageUri = null;
 
-                Intent intent = fileChooserParams.createIntent();
+                // Prepare Camera capture intent if image or capture requested
+                Intent takePictureIntent = null;
+                boolean wantsImageOrAny = true;
+                String[] acceptTypes = fileChooserParams.getAcceptTypes();
+                if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
+                    wantsImageOrAny = false;
+                    for (String t : acceptTypes) {
+                        if (t != null && (t.contains("image") || t.equals("*/*"))) {
+                            wantsImageOrAny = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (wantsImageOrAny &&
+                        ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                                == PackageManager.PERMISSION_GRANTED) {
+                    takePictureIntent = createCameraCaptureIntent();
+                } else if (fileChooserParams.isCaptureEnabled() &&
+                        ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                                != PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(
+                            MainActivity.this,
+                            new String[]{Manifest.permission.CAMERA},
+                            PERMISSION_REQUEST_CODE
+                    );
+                }
+
+                // If capture="environment" was explicitly requested and camera intent is ready, launch Camera directly
+                if (fileChooserParams.isCaptureEnabled() && takePictureIntent != null) {
+                    try {
+                        startActivityForResult(takePictureIntent, FILE_CHOOSER_REQUEST_CODE);
+                        return true;
+                    } catch (Exception e) {
+                        // Fall through to standard file chooser
+                    }
+                }
+
+                Intent contentSelectionIntent = fileChooserParams.createIntent();
+                Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
+                chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);
+                chooserIntent.putExtra(Intent.EXTRA_TITLE, "Choose Photo or File");
+
+                if (takePictureIntent != null) {
+                    chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{takePictureIntent});
+                }
+
                 try {
-                    startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE);
+                    startActivityForResult(chooserIntent, FILE_CHOOSER_REQUEST_CODE);
                 } catch (Exception e) {
                     MainActivity.this.filePathCallback = null;
+                    cameraImageUri = null;
                     return false;
                 }
                 return true;
             }
         });
+    }
+
+    private Intent createCameraCaptureIntent() {
+        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        if (takePictureIntent.resolveActivity(getPackageManager()) != null) {
+            File photoFile = null;
+            try {
+                String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                File storageDir = getCacheDir();
+                photoFile = File.createTempFile("AGRI_" + timeStamp + "_", ".jpg", storageDir);
+            } catch (IOException ex) {
+                photoFile = null;
+            }
+
+            if (photoFile != null) {
+                cameraImageUri = FileProvider.getUriForFile(
+                        this,
+                        getPackageName() + ".fileprovider",
+                        photoFile
+                );
+                takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
+                takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                return takePictureIntent;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            @NonNull String[] permissions,
+            @NonNull int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERMISSION_REQUEST_CODE && pendingWebPermissionRequest != null) {
+            boolean allGranted = grantResults.length > 0;
+            for (int r : grantResults) {
+                if (r != PackageManager.PERMISSION_GRANTED) {
+                    allGranted = false;
+                    break;
+                }
+            }
+            if (allGranted) {
+                pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
+            } else {
+                pendingWebPermissionRequest.deny();
+            }
+            pendingWebPermissionRequest = null;
+        }
     }
 
     /**
@@ -218,7 +372,6 @@ public class MainActivity extends AppCompatActivity {
                 startActivity(intent);
                 return true;
             } catch (Exception e) {
-                // If official WhatsApp app isn't installed, open in browser
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 startActivity(intent);
                 return true;
@@ -238,6 +391,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupSwipeRefresh() {
         swipeRefreshLayout.setColorSchemeResources(R.color.brand_green, R.color.brand_green_dark);
+        // Prevent accidental page reload while scrolling inner views like AI Chat or Work History
+        swipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> webView.getScrollY() > 0);
+        swipeRefreshLayout.setDistanceToTriggerSync(320);
         swipeRefreshLayout.setOnRefreshListener(() -> {
             if (isNetworkAvailable()) {
                 webView.reload();
@@ -303,20 +459,28 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
             if (filePathCallback == null) return;
             Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null) {
-                String dataString = data.getDataString();
-                if (dataString != null) {
-                    results = new Uri[]{Uri.parse(dataString)};
-                } else if (data.getClipData() != null) {
-                    int count = data.getClipData().getItemCount();
-                    results = new Uri[count];
-                    for (int i = 0; i < count; i++) {
-                        results[i] = data.getClipData().getItemAt(i).getUri();
+            if (resultCode == RESULT_OK) {
+                if (data == null || data.getDataString() == null) {
+                    // Photo came from Camera capture URI
+                    if (cameraImageUri != null) {
+                        results = new Uri[]{cameraImageUri};
+                    }
+                } else {
+                    String dataString = data.getDataString();
+                    if (dataString != null) {
+                        results = new Uri[]{Uri.parse(dataString)};
+                    } else if (data.getClipData() != null) {
+                        int count = data.getClipData().getItemCount();
+                        results = new Uri[count];
+                        for (int i = 0; i < count; i++) {
+                            results[i] = data.getClipData().getItemAt(i).getUri();
+                        }
                     }
                 }
             }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
+            cameraImageUri = null;
         }
     }
 }
