@@ -132,6 +132,15 @@ export interface AiChatReply {
   followups: string[];
 }
 
+export interface AiAttachment {
+  kind: 'image' | 'pdf' | 'text';
+  name: string;
+  mimeType: string;
+  dataUrl?: string;
+  textContent?: string;
+  sizeBytes?: number;
+}
+
 export interface AiChatHistoryItem {
   _id?: string;
   userId: string;
@@ -140,6 +149,8 @@ export interface AiChatHistoryItem {
   soil: string;
   implement: string;
   language: 'en' | 'ta';
+  attachmentName?: string;
+  attachmentKind?: 'image' | 'pdf' | 'text';
   reply: AiChatReply;
   createdAt?: string;
 }

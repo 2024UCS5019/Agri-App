@@ -69,6 +69,15 @@ const aiChatSchema = new mongoose.Schema(
       enum: ['en', 'ta'],
       default: 'en',
     },
+    attachmentName: {
+      type: String,
+      default: '',
+    },
+    attachmentKind: {
+      type: String,
+      enum: ['image', 'pdf', 'text', ''],
+      default: '',
+    },
     reply: {
       type: aiReplySchema,
       required: true,

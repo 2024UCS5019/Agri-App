@@ -273,26 +273,186 @@ function buildSmartAgriReply(question, language) {
       };
 }
 
+function extractBase64Parts(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:([^;]+);base64,([\s\S]+)$/);
+  if (!match) return null;
+  return { mediaType: match[1], data: match[2] };
+}
+
+function buildSmartAttachmentReply(attachment, question, language) {
+  const q = `${question} ${attachment.name || ''} ${attachment.textContent || ''}`.toLowerCase();
+  const hasTamilChars = /[\u0B80-\u0BFF]/.test(question || '');
+  const isTa = language === 'ta' || hasTamilChars;
+
+  if (attachment.kind === 'text' && attachment.textContent) {
+    const raw = attachment.textContent.trim();
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const totalLines = lines.length;
+    const phMatch = raw.match(/\bpH\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+
+    if (phMatch || /\b(nitrogen|phosphorus|potassium|soil\s*test|soil\s*health|npk)\b/i.test(raw)) {
+      const phVal = phMatch ? parseFloat(phMatch[1]) : null;
+      return isTa
+        ? {
+            answer: `"${attachment.name}" மண் பரிசோதனை கோப்பு (${totalLines} வரிகள்) ஆய்வு செய்யப்பட்டது.${phVal !== null ? ` மண் pH அளவு ${phVal}.` : ''}`,
+            steps: [
+              phVal !== null ? `கண்டறியப்பட்ட மண் pH: ${phVal}` : `மொத்த ${totalLines} தரவு வரிகள் ஆய்வு செய்யப்பட்டன.`,
+              'அடியுரமாக ஏக்கருக்கு 4–5 டன் தொழுஉரம் சேர்த்து ரோட்டாவேட்டரில் கலக்கவும்.',
+              'பயிரின் வளர்ச்சி நிலைக்கு ஏற்ப நைட்ரஜன் உரத்தை பிரித்து இடவும்.',
+            ],
+            cost: '₹1,200 – ₹2,500 / ஏக்கர்',
+            warning: 'இரசாயன உர அளவுகளை உங்கள் உள்ளூர் வேளாண் அதிகாரியிடம் உறுதிப்படுத்தவும்.',
+            confidence: 90,
+            followups: ['இந்த மண் அறிக்கைக்கு எந்த பயிர் சிறந்தது?', 'அடியுரம் கலக்க ரோட்டாவேட்டர் ஆழம் எவ்வளவு?', 'மொத்த செலவு ₹ எவ்வளவு?'],
+          }
+        : {
+            answer: `Analyzed soil report "${attachment.name}" (${totalLines} lines).${phVal !== null ? ` Soil pH ${phVal} detected.` : ''}`,
+            steps: [
+              phVal !== null ? `Detected Soil pH: ${phVal}.` : `Parsed ${totalLines} lines of soil parameters.`,
+              'Incorporate 4–5 tonnes/acre FYM or compost using a Rotavator (4–5 inch depth).',
+              'Split Nitrogen (Urea) doses cleanly across basal and vegetative stages.',
+            ],
+            cost: '₹1,200 – ₹2,500 / acre for basal soil amendment',
+            warning: 'Confirm exact lime/gypsum and NPK doses with your local agriculture officer.',
+            confidence: 90,
+            followups: ['Best implement to mix FYM evenly?', 'Which crop suits this soil test best?', 'Total tractor prep cost ₹/acre?'],
+          };
+    }
+
+    const amountMatches = Array.from(raw.matchAll(/(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)/gi));
+    const totalRupees = amountMatches
+      .map((m) => parseFloat(m[1].replace(/,/g, '')))
+      .filter((n) => Number.isFinite(n))
+      .reduce((a, b) => a + b, 0);
+
+    if (amountMatches.length > 0 || /\b(bill|invoice|driver|diesel|rotavator|cultivator|hours|customer)\b/i.test(raw)) {
+      return isTa
+        ? {
+            answer: `"${attachment.name}" (${totalLines} வரிகள்) ஆய்வு செய்யப்பட்டது.${totalRupees > 0 ? ` மொத்த தொகை: ₹${Math.round(totalRupees).toLocaleString('en-IN')}.` : ''}`,
+            steps: [
+              `மொத்த ${totalLines} வரிகள் (${amountMatches.length} கட்டண பதிவுகள்).`,
+              'நிலுவை ரசீதுகளை Work History மூலம் WhatsApp-ல் அனுப்பவும்.',
+              '1,650 RPM-ல் இயக்கி டீசல் செலவை 15% குறைக்கலாம்.',
+            ],
+            cost: totalRupees > 0 ? `₹${Math.round(totalRupees).toLocaleString('en-IN')}` : '₹850 – ₹1,400 / மணி',
+            warning: 'கட்டண தொகைகளை Work History பதிவேட்டுடன் சரிபார்க்கவும்.',
+            confidence: 92,
+            followups: ['டீசல் செலவை குறைப்பது எப்படி?', 'ஓட்டுநர் சம்பளம் எவ்வளவு?', 'வாடகை கட்டணம் உயர்த்தலாமா?'],
+          }
+        : {
+            answer: `Analyzed "${attachment.name}" (${totalLines} lines).${totalRupees > 0 ? ` Detected entries totaling ₹${Math.round(totalRupees).toLocaleString('en-IN')}.` : ''}`,
+            steps: [
+              `Scanned ${totalLines} lines (${amountMatches.length} ₹ entries found).`,
+              'Share pending farmer invoices directly via WhatsApp in Work History.',
+              'Target 3.6–4.0 L/hr fuel burn at 1,650 RPM to maximize fleet margin.',
+            ],
+            cost: totalRupees > 0 ? `₹${Math.round(totalRupees).toLocaleString('en-IN')} in file` : '₹850 – ₹1,400 / hr',
+            warning: 'Double-check pending phone numbers and manual adjustments before billing.',
+            confidence: 92,
+            followups: ['How to cut diesel cost across these hours?', 'Suggested ₹/hr rate next season?', 'When is 250-hr oil service due?'],
+          };
+    }
+  }
+
+  if (attachment.kind === 'image') {
+    const isMachinery = /(tractor|blade|rotavator|engine|oil|tyre|tire|smoke|gauge|leak|டிராக்டர்|பிளேடு|ஆயில்)/i.test(q);
+    if (isMachinery) {
+      return isTa
+        ? {
+            answer: `"${attachment.name}" டிராக்டர்/கலப்பை புகைப்படம் பெறப்பட்டது. பிளேடு தேய்மானம் மற்றும் ஆயில் கசிவை சரிசெய்தால் டீசல் செலவை 15% சேமிக்கலாம்.`,
+            steps: ['பிளேடு போல்ட்கள் மற்றும் தேய்மானத்தை சரிபார்க்கவும்.', 'ஆயில் சீல், ஹோஸ் மற்றும் கியர்பாக்ஸ் ஆயில் அளவைப் பார்க்கவும்.', 'ரேடியேட்டர் தூசியை சுத்தம் செய்யவும்.'],
+            cost: '₹1,200 – ₹4,500',
+            warning: 'பாகங்களைத் தொடும் முன் PTO நிறுத்தி இஞ்சினை ஆஃப் செய்யவும்.',
+            confidence: 85,
+            followups: ['ரோட்டாவேட்டர் பிளேடு செட் விலை ₹ எவ்வளவு?', 'கியர்பாக்ஸ் ஆயில் எது சிறந்தது?', 'புகை அதிகமாக வந்தால் என்ன காரணம்?'],
+          }
+        : {
+            answer: `Machinery photo "${attachment.name}" received. Check blade edge wear, gear-seal leaks, and air/radiator cleanliness to avoid 15–20% extra diesel burn.`,
+            steps: [
+              'Inspect rotavator/cultivator blades & bolts before field duty.',
+              'Check hydraulic hoses and side gear seals for leaks.',
+              'Clean radiator fins and air pre-cleaner daily.',
+            ],
+            cost: '₹1,200 – ₹4,500 (service/spares)',
+            warning: 'Disengage PTO and switch off engine completely before touching blades or belts.',
+            confidence: 85,
+            followups: ['Cost of new Rotavator L-blade set ₹?', 'Why black smoke under load?', 'Best gear oil grade for PTO?'],
+          };
+    }
+
+    return isTa
+      ? {
+          answer: `"${attachment.name}" புகைப்படம் பெறப்பட்டது. பயிர் இலை மஞ்சள்/பூச்சி அல்லது மண் ஈரப்பதத்தை சரிபார்த்து காலை/மாலை வேளையில் மட்டும் தெளிப்பு/உழவு செய்யவும்.`,
+          steps: ['இலைகளின் அடிப்பகுதியில் பூச்சி அல்லது பூஞ்சை உள்ளதா பார்க்கவும்.', 'வயலில் தண்ணீர் தேங்காமல் வடிகால் வசதி செய்யவும்.', 'முழு Vision AI ஆய்வுக்கு ANTHROPIC_API_KEY சேர்க்கவும்.'],
+          cost: '₹450 – ₹1,200 / ஏக்கர்',
+          warning: 'பூச்சிக்கொல்லி மற்றும் உர அளவுகளை உங்கள் உள்ளூர் வேளாண் அதிகாரியிடம் உறுதிப்படுத்தவும்.',
+          confidence: 82,
+          followups: ['பயிர் மஞ்சள் நிறத்திற்கு சிறந்த தீர்வு என்ன?', 'சேற்று உழவுக்கு ஏற்ற நேரம் எது?', 'டிராக்டர் வாடகை ₹ எவ்வளவு?'],
+        }
+      : {
+          answer: `Photo "${attachment.name}" received! Inspect under-leaves for pests/blight and ensure soil drains cleanly; if you add ANTHROPIC_API_KEY on your server, Claude Vision will diagnose exact leaf/soil pixels.`,
+          steps: [
+            'Check under-leaves for sucking pests or fungal spots and verify field drainage.',
+            'Test soil moisture by hand before starting heavy tractor tillage.',
+            'Spray nutrients or pest controls only during calm morning/evening wind.',
+          ],
+          cost: '₹450 – ₹1,200 / acre estimate',
+          warning: 'Always confirm chemical sprays and dosages with your local agriculture officer.',
+          confidence: 82,
+          followups: ['Best spray timing & tractor speed?', 'Could standing water cause yellow leaves?', 'Fair ₹/hr rate for this work?'],
+        };
+  }
+
+  return isTa
+    ? {
+        answer: `"${attachment.name}" கோப்பு பெறப்பட்டது. மண் அறிக்கை அல்லது டிராக்டர் கணக்கு விவரங்களை உங்கள் கேள்வியுடன் பயன்படுத்தி ஆலோசனை பெறலாம்.`,
+        steps: ['மண் pH (6.5–7.5) மற்றும் தொழுஉரத் திட்டத்தை சரிபார்க்கவும்.', 'மணி நேரத்திற்கு ₹850–₹1,400 வாடகை மற்றும் 3.6–4.0 L/hr டீசல் இலக்கை பராமரிக்கவும்.'],
+        cost: '₹0 (ஆவண ஆலோசனை)',
+        warning: 'ஆவணத்தில் உள்ள இரசாயன அளவுகளை வேளாண் அதிகாரியிடம் சரிபார்க்கவும்.',
+        confidence: 82,
+        followups: ['மண் அறிக்கைப்படி அடியுரம் என்ன போடலாம்?', 'டீசல் செலவை குறைப்பது எப்படி?', '250 மணி நேர சர்வீஸ் விவரம்?'],
+      }
+    : {
+        answer: `File "${attachment.name}" received! Check soil pH/NPK balance or compare tractor fuel burn (target 3.6–4.0 L/hr), and set ANTHROPIC_API_KEY for full automatic PDF/file parsing.`,
+        steps: [
+          'Verify soil pH (ideal 6.5–7.5) and mix compost evenly with a Rotavator.',
+          'Track hourly tractor billing (₹850–₹1,400/hr) and save key notes to Work Notes.',
+        ],
+        cost: '₹0 (Document Advisory)',
+        warning: 'Verify printed chemical doses with your local agriculture officer.',
+        confidence: 82,
+        followups: ['Best fertilizer timing before ploughing?', 'How to reduce tractor diesel consumption?', 'Standard 250-hour tractor service checklist?'],
+      };
+}
+
 /* ── POST /api/ai-chat ── */
 router.post('/', aiChatLimiter, async (req, res) => {
   try {
     const {
-      question,
+      question = '',
       crop = 'Paddy',
       soil = 'Red',
       implement = 'Rotavator',
       language = 'en',
       history = [],
+      attachment = null,
     } = req.body || {};
 
-    if (!question || typeof question !== 'string' || !question.trim()) {
+    const hasAttachment = Boolean(attachment && (attachment.dataUrl || attachment.textContent));
+    if ((!question || typeof question !== 'string' || !question.trim()) && !hasAttachment) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter a farming or tractor question.',
+        message: 'Please enter a farming question or attach a photo/file.',
       });
     }
 
-    const cleanQuestion = question.trim().slice(0, 800);
+    const cleanQuestion = (question && typeof question === 'string' && question.trim()
+      ? question.trim()
+      : hasAttachment
+      ? `Analyze this uploaded ${attachment.kind === 'image' ? 'photo' : 'file'} (${attachment.name}) and provide practical farming/tractor advice.`
+      : ''
+    ).slice(0, 800);
     const cleanLang = language === 'ta' ? 'ta' : 'en';
     const langInstruction = cleanLang === 'ta' ? 'Tamil (தமிழ்) in simple clear farmer language' : 'English in simple clear farmer language';
 
@@ -326,19 +486,47 @@ router.post('/', aiChatLimiter, async (req, res) => {
         }
       }
 
-      const currentTurnContent = `Farm Context:
+      const textAttachmentSnippet =
+        attachment?.kind === 'text' && attachment.textContent
+          ? `\n\nUploaded File (${attachment.name}):\n${attachment.textContent.slice(0, 12000)}`
+          : '';
+
+      const currentTurnText = `Farm Context:
 - Crop: ${crop}
 - Soil Type: ${soil} Soil
 - Tractor Implement: ${implement}
 - Requested Language: ${langInstruction}
 
 Farmer / Tractor Owner Question:
-${cleanQuestion}`;
+${cleanQuestion}${textAttachmentSnippet}`;
+
+      const userContentBlocks = [];
+      if (attachment?.kind === 'image' && attachment.dataUrl) {
+        const parsedImg = extractBase64Parts(attachment.dataUrl);
+        if (parsedImg && ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(parsedImg.mediaType)) {
+          userContentBlocks.push({
+            type: 'image',
+            source: { type: 'base64', media_type: parsedImg.mediaType, data: parsedImg.data },
+          });
+        }
+      } else if (attachment?.kind === 'pdf' && attachment.dataUrl) {
+        const parsedPdf = extractBase64Parts(attachment.dataUrl);
+        if (parsedPdf) {
+          userContentBlocks.push({
+            type: 'document',
+            source: { type: 'base64', media_type: 'application/pdf', data: parsedPdf.data },
+          });
+        }
+      }
+      userContentBlocks.push({ type: 'text', text: currentTurnText });
 
       if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
         messages.push({ role: 'assistant', content: '{"answer":"Understood."}' });
       }
-      messages.push({ role: 'user', content: currentTurnContent });
+      messages.push({
+        role: 'user',
+        content: userContentBlocks.length === 1 ? currentTurnText : userContentBlocks,
+      });
 
       try {
         const controller = new AbortController();
@@ -352,7 +540,7 @@ ${cleanQuestion}`;
           },
           body: JSON.stringify({
             model: 'claude-sonnet-4-6',
-            max_tokens: 900,
+            max_tokens: 1000,
             temperature: 0.25,
             system: SYSTEM_PROMPT,
             messages,
@@ -376,7 +564,10 @@ ${cleanQuestion}`;
     }
 
     if (!structuredReply) {
-      structuredReply = buildSmartAgriReply(cleanQuestion, cleanLang);
+      structuredReply =
+        hasAttachment && attachment
+          ? buildSmartAttachmentReply(attachment, cleanQuestion, cleanLang)
+          : buildSmartAgriReply(cleanQuestion, cleanLang);
     }
 
     // Save chat record to MongoDB (collection: aiChats) per user
@@ -394,6 +585,8 @@ ${cleanQuestion}`;
           soil,
           implement,
           language: cleanLang,
+          attachmentName: attachment?.name || '',
+          attachmentKind: attachment?.kind || '',
           reply: structuredReply,
         });
         savedRecord = await doc.save();

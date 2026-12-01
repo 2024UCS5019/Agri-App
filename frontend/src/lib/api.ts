@@ -1,4 +1,4 @@
-import { ActiveTractorConfig, AiChatHistoryItem, AiChatReply, Bill, Driver, Stats, TractorServiceConfig, User, WorkNoteItem } from '@/types';
+import { ActiveTractorConfig, AiAttachment, AiChatHistoryItem, AiChatReply, Bill, Driver, Stats, TractorServiceConfig, User, WorkNoteItem } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -980,6 +980,7 @@ export const aiChatAPI = {
     implement: string;
     language: 'en' | 'ta';
     history: { role: 'user' | 'assistant'; content: string }[];
+    attachment?: AiAttachment | null;
   }): Promise<{ success: boolean; chatId?: string; reply?: AiChatReply; createdAt?: string; message?: string }> {
     const userId = getAiUserId();
     const bodyStr = JSON.stringify({ ...payload, userId });
@@ -1026,6 +1027,8 @@ export const aiChatAPI = {
         soil: payload.soil,
         implement: payload.implement,
         language: payload.language,
+        attachmentName: payload.attachment?.name,
+        attachmentKind: payload.attachment?.kind,
         reply: result.reply,
         createdAt: result.createdAt || new Date().toISOString(),
       });

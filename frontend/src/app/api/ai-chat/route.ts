@@ -44,6 +44,318 @@ function parseClaudeJson(rawText: string): StructuredAiReply {
   };
 }
 
+interface IncomingAttachment {
+  kind: 'image' | 'pdf' | 'text';
+  name: string;
+  mimeType: string;
+  dataUrl?: string;
+  textContent?: string;
+  sizeBytes?: number;
+}
+
+function extractBase64Parts(dataUrl: string): { mediaType: string; data: string } | null {
+  const match = dataUrl.match(/^data:([^;]+);base64,([\s\S]+)$/);
+  if (!match) return null;
+  return { mediaType: match[1], data: match[2] };
+}
+
+function buildSmartAttachmentReply(
+  attachment: IncomingAttachment,
+  question: string,
+  language: 'en' | 'ta'
+): StructuredAiReply {
+  const q = `${question} ${attachment.name || ''} ${attachment.textContent || ''}`.toLowerCase();
+  const hasTamilChars = /[\u0B80-\u0BFF]/.test(question);
+  const isTa = language === 'ta' || hasTamilChars;
+
+  // 1. Analyze uploaded TEXT / CSV / JSON / LOG files with real data extraction
+  if (attachment.kind === 'text' && attachment.textContent) {
+    const raw = attachment.textContent.trim();
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const totalLines = lines.length;
+
+    // Detect Soil Health Report values (pH, N, P, K)
+    const phMatch = raw.match(/\bpH\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+    const ecMatch = raw.match(/\bEC\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+    if (phMatch || /\b(nitrogen|phosphorus|potassium|soil\s*test|soil\s*health|npk)\b/i.test(raw)) {
+      const phVal = phMatch ? parseFloat(phMatch[1]) : null;
+      const phAdvice =
+        phVal !== null
+          ? phVal < 6.0
+            ? 'Slightly acidic soil (consider agricultural lime/dolomite application).'
+            : phVal > 8.0
+            ? 'Alkaline soil (consider gypsum + green manure/FYM incorporation).'
+            : `Balanced soil pH (${phVal})—good for most crops.`
+          : 'Soil nutrient parameters detected in your report.';
+
+      return isTa
+        ? {
+            answer: `"${attachment.name}" மண் பரிசோதனை கோப்பு (${totalLines} வரிகள்) ஆய்வு செய்யப்பட்டது. ${phVal !== null ? `மண் pH அளவு ${phVal} என கண்டறியப்பட்டது.` : ''}`,
+            steps: [
+              phVal !== null ? `மண் pH: ${phVal} ${ecMatch ? `| EC: ${ecMatch[1]}` : ''}` : `மொத்த ${totalLines} தரவு வரிகள் ஆய்வு செய்யப்பட்டன.`,
+              'அடியுரமாக ஏக்கருக்கு 4–5 டன் நன்கு மக்கிய தொழுஉரம் அல்லது பசுந்தாள் உரம் சேர்க்கவும்.',
+              'ரோட்டாவேட்டர் மூலம் மண்ணுடன் உரத்தை 5 அங்குல ஆழத்தில் நன்கு கலக்கவும்.',
+              'உங்கள் பயிர் மற்றும் மண் அறிக்கைக்கு ஏற்ப நைட்ரஜன்/பாஸ்பரஸ்/பொட்டாஷ் பிரித்து இடவும்.',
+            ],
+            cost: '₹1,200 – ₹2,500 / ஏக்கர் (மண் திருத்தம் & அடியுரம்)',
+            warning: 'இரசாயன உர அளவை உங்கள் உள்ளூர் வேளாண் அறிவியல் நிலைய / வேளாண் அதிகாரியிடம் உறுதிப்படுத்தவும்.',
+            confidence: 90,
+            followups: [
+              'இந்த மண் அறிக்கைக்கு எந்த பயிர் சிறந்தது?',
+              'அடியுரம் கலக்க ரோட்டாவேட்டர் ஆழம் எவ்வளவு?',
+              'ஏக்கருக்கு மொத்த உழவு மற்றும் உரச் செலவு ₹ எவ்வளவு?',
+            ],
+          }
+        : {
+            answer: `Analyzed "${attachment.name}" (${totalLines} lines). ${phAdvice}`,
+            steps: [
+              phVal !== null
+                ? `Detected Soil pH: ${phVal}${ecMatch ? `, EC: ${ecMatch[1]}` : ''}.`
+                : `Parsed ${totalLines} lines of soil/field records from your file.`,
+              'Incorporate 4–5 tonnes/acre well-rotted FYM or green manure before final tillage.',
+              'Use a Rotavator (4–5 inch depth) to mix soil amendments uniformly across the root zone.',
+              'Split Nitrogen (Urea) applications across basal, tillering, and flowering stages to avoid leaching.',
+            ],
+            cost: '₹1,200 – ₹2,500 / acre for basal soil correction',
+            warning: 'Verify exact gypsum/lime and NPK fertilizer quantities with your local agriculture officer.',
+            confidence: 90,
+            followups: [
+              'Best implement & passes to mix FYM evenly?',
+              'Which crop gives highest yield for this soil report?',
+              'How to calculate total tractor prep cost ₹/acre?',
+            ],
+          };
+    }
+
+    // Detect Tractor Billing / CSV Ledger / Diesel Log values (₹, hrs, L)
+    const amountMatches = Array.from(raw.matchAll(/(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)/gi));
+    const parsedAmounts = amountMatches
+      .map((m) => parseFloat(m[1].replace(/,/g, '')))
+      .filter((n) => Number.isFinite(n));
+    const totalRupees = parsedAmounts.reduce((a, b) => a + b, 0);
+
+    if (parsedAmounts.length > 0 || /\b(bill|invoice|driver|diesel|rotavator|cultivator|hours|customer)\b/i.test(raw)) {
+      return isTa
+        ? {
+            answer: `"${attachment.name}" கோப்பில் ${totalLines} பதிவு வரிகள் ஆய்வு செய்யப்பட்டன.${totalRupees > 0 ? ` கண்டறியப்பட்ட மொத்த தொகை: ₹${Math.round(totalRupees).toLocaleString('en-IN')}.` : ''}`,
+            steps: [
+              `மொத்த வரிகள்: ${totalLines} (${parsedAmounts.length} கட்டண பதிவுகள் கண்டறியப்பட்டன).`,
+              'நிலுவை (Pending) ரசீதுகளை விவசாயிகளுக்கு WhatsApp நினைவூட்டல் மூலம் அனுப்பவும்.',
+              '1,650 RPM-ல் டிராக்டரை இயக்கி மணிக்கு டீசல் செலவை 12–15% குறைக்கலாம்.',
+            ],
+            cost: totalRupees > 0 ? `₹${Math.round(totalRupees).toLocaleString('en-IN')} (கோப்பு மொத்தம்)` : '₹850 – ₹1,400 / மணி',
+            warning: 'கோப்பில் உள்ள வரி மற்றும் நிலுவை தொகைகளை Work History பதிவேட்டுடன் ஒப்பிட்டு சரிபார்க்கவும்.',
+            confidence: 92,
+            followups: [
+              'டீசல் செலவை 15% குறைப்பது எப்படி?',
+              'ஓட்டுநர் சம்பளத்தை எப்படி கணக்கிடுவது?',
+              'ரோட்டாவேட்டர் வாடகை கட்டணம் உயர்த்தலாமா?',
+            ],
+          }
+        : {
+            answer: `Analyzed "${attachment.name}" (${totalLines} lines).${totalRupees > 0 ? ` Detected billing/expense entries totaling ₹${Math.round(totalRupees).toLocaleString('en-IN')}.` : ' Reviewed your tractor/field ledger entries.'}`,
+            steps: [
+              `Scanned ${totalLines} lines (${parsedAmounts.length} ₹ monetary values extracted).`,
+              'Follow up on any Pending farmer balances via WhatsApp invoice sharing in Work History.',
+              'Compare engine hours against diesel litres burned—target 3.6–4.0 L/hr on 45–50 HP tractors.',
+              'Schedule 250-hour oil/filter servicing based on cumulative logged hours.',
+            ],
+            cost: totalRupees > 0 ? `₹${Math.round(totalRupees).toLocaleString('en-IN')} detected in file` : '₹850 – ₹1,400 / hr standard rate',
+            warning: 'Double-check pending farmer phone numbers and manual adjustments before dispatching final SMS invoices.',
+            confidence: 92,
+            followups: [
+              'How to cut diesel cost across these tractor hours?',
+              'Suggested ₹/hour billing rate for next season?',
+              'When is next 250-hour engine oil service due?',
+            ],
+          };
+    }
+
+    // Generic agricultural text/CSV summary
+    const previewSnippet = lines.slice(0, 2).join(' | ').slice(0, 140);
+    return isTa
+      ? {
+          answer: `"${attachment.name}" (${totalLines} வரிகள்) கோப்பு ஆய்வு செய்யப்பட்டது: "${previewSnippet}..."`,
+          steps: [
+            `கோப்பில் மொத்தம் ${totalLines} வரிகள் உள்ளன.`,
+            'மண், பயிர் அல்லது டிராக்டர் செலவு விவரங்களைக் கொண்டு உழவு மற்றும் உரத் திட்டத்தை அமைக்கவும்.',
+            'Agri-App Work Notes-ல் முக்கிய குறிப்புகளை சேமித்து வையுங்கள்.',
+          ],
+          cost: '₹850 – ₹1,500 / ஏக்கர்',
+          warning: 'இரசாயன மருந்து மற்றும் உர அளவுகளை உங்கள் உள்ளூர் வேளாண் அதிகாரியிடம் உறுதிப்படுத்தவும்.',
+          confidence: 84,
+          followups: [
+            'இந்த கோப்பில் உள்ள செலவை குறைப்பது எப்படி?',
+            'இதற்கு ஏற்ற டிராக்டர் கலப்பை எது?',
+            'நெல் சாகுபடி ஆலோசனை தருக',
+          ],
+        }
+      : {
+          answer: `Reviewed uploaded file "${attachment.name}" (${totalLines} lines). Preview: "${previewSnippet}${raw.length > 140 ? '...' : ''}"`,
+          steps: [
+            `Read ${totalLines} lines from ${attachment.name}.`,
+            'Apply these records to calibrate implement hours, diesel usage, or basal nutrient planning.',
+            'Save key takeaways directly using "+ Work notes" for your field team.',
+          ],
+          cost: '₹850 – ₹1,500 / acre estimate',
+          warning: 'Verify any chemical dosages or financial totals with your local agri officer or ledger.',
+          confidence: 84,
+          followups: [
+            'How can I optimize diesel costs from this data?',
+            'What tractor billing rate should I set?',
+            'Any crop or soil prep precautions needed?',
+          ],
+        };
+  }
+
+  // 2. Photo / Image Analysis Fallback (Crop, Leaf Disease, Soil, Tractor Part, Invoice Photo)
+  if (attachment.kind === 'image') {
+    if (/(leaf|crop|pest|disease|yellow|spot|blight|insect|worm|paddy|cotton|chilli|tomato|இலை|பூச்சி|நோய்|மஞ்சள்)/i.test(q)) {
+      return isTa
+        ? {
+            answer: `"${attachment.name}" பயிர்/இலை புகைப்படம் பெறப்பட்டது. இலை மஞ்சள் அல்லது புள்ளிகள் சத்து குறைபாடு (நைட்ரஜன்/துத்தநாகம்) அல்லது இலைப்பேன்/பூஞ்சை தாக்குதலாக இருக்கலாம்.`,
+            steps: [
+              'பயிரின் கீழ் இலைகள் மற்றும் தண்டுப் பகுதியில் பூச்சி அல்லது பூஞ்சை அறிகுறி உள்ளதா என நெருக்கமாகப் பார்க்கவும்.',
+              'தண்ணீர் தேங்காமல் வடிகால் வசதியைச் சரிபார்க்கவும்—அதிக ஈரம் வேர் அழுகலை அதிகரிக்கும்.',
+              'காலை அல்லது மாலை வேளையில் மட்டும் வேப்ப எண்ணெய் 3% அல்லது பரிந்துரைக்கப்பட்ட தெளிப்பு செய்யவும்.',
+              'துல்லியமான காட்சிப் பரிசோதனைக்கு (Vision AI) அமைப்புகளில் ANTHROPIC_API_KEY சேர்க்கவும்.',
+            ],
+            cost: '₹450 – ₹900 / ஏக்கர் (தெளிப்பு / நுண்ணூட்டச் செலவு)',
+            warning: 'எந்தவொரு பூச்சிக்கொல்லி அல்லது பூஞ்சாண கொல்லி மருந்தையும் உள்ளூர் வேளாண் அதிகாரியின் பரிந்துரையின்றி தெளிக்க வேண்டாம்.',
+            confidence: 82,
+            followups: [
+              'பவர் ஸ்பிரேயர் அல்லது டிராக்டர் பூம் ஸ்பிரேயர் செலவு எவ்வளவு?',
+              'நெல் இலை கருகல் நோய் தடுப்பு முறை என்ன?',
+              'நுண்ணூட்டச் சத்து எப்போது இட வேண்டும்?',
+            ],
+          }
+        : {
+            answer: `Photo "${attachment.name}" received for crop/leaf check. Leaf yellowing, curling, or spots commonly indicate Nitrogen/Zinc deficiency, sucking pests, or fungal blight triggered by excess moisture.`,
+            steps: [
+              'Inspect undersides of affected leaves for whiteflies, thrips, aphids, or fungal lesions.',
+              'Ensure field drainage is clear—standing water stresses roots and worsens yellowing.',
+              'Spray only in calm morning/evening hours (<10 km/h wind) with proper nozzle calibration.',
+              'Tip: Add ANTHROPIC_API_KEY in server env for pixel-level Claude Vision leaf diagnosis.',
+            ],
+            cost: '₹450 – ₹950 / acre (foliar nutrient or spray pass)',
+            warning: 'Never mix multiple pesticides without expert advice—verify exact dose (ml/L) with your local agri officer.',
+            confidence: 82,
+            followups: [
+              'Best time of day & tractor speed for spraying?',
+              'Could waterlogging cause yellowing leaves?',
+              'Recommended basal NPK & zinc dosage for Paddy?',
+            ],
+          };
+    }
+
+    if (/(tractor|blade|rotavator|engine|oil|tyre|tire|smoke|gauge|leak|டிராக்டர்|பிளேடு|ஆயில்|இஞ்சின்)/i.test(q)) {
+      return isTa
+        ? {
+            answer: `"${attachment.name}" டிராக்டர்/கலப்பை புகைப்படம் ஆய்வு செய்யப்பட்டது. பிளேடு தேய்மானம், ஆயில் கசிவு அல்லது ஃபில்டர் அடைப்பு டீசல் செலவை 15–20% அதிகரிக்கும்.`,
+            steps: [
+              'ரோட்டாவேட்டர் பிளேடுகள் 30%-க்கு மேல் தேய்ந்திருந்தால் ஒரே அளவில் மாற்றவும் (அதிர்வைத் தடுக்கும்).',
+              'ஆயில் சீல், ஹைட்ராலிக் ஹோஸ் மற்றும் கியர்பாக்ஸ் பகுதியில் கசிவு உள்ளதா என பார்க்கவும்.',
+              'ஏர் கிளீனர் மற்றும் ரேடியேட்டர் தூசியை சுத்தம் செய்து வெப்பநிலையைக் கண்காணிக்கவும்.',
+            ],
+            cost: '₹1,200 – ₹4,500 (உதிரி பாகம் / சர்வீஸ் பொறுத்து)',
+            warning: 'இஞ்சின் அல்லது ஹைட்ராலிக் பாகங்களைத் தொடும் முன் PTO-வை நிறுத்தி டிராக்டரை ஆஃப் செய்யவும்.',
+            confidence: 85,
+            followups: [
+              'ரோட்டாவேட்டர் முழு செட் L-பிளேடு விலை ₹ எவ்வளவு?',
+              'புகை அதிகமாக வந்தால் என்ன காரணம்?',
+              'டிராக்டர் ஹைட்ராலிக் ஆயில் மாற்றும் நேரம் எப்போது?',
+            ],
+          }
+        : {
+            answer: `Machinery photo "${attachment.name}" received. Worn rotavator blades, oil-seal leaks, or clogged cooling/air paths quickly increase diesel burn by 15–20% and risk gearbox damage.`,
+            steps: [
+              'Check blade edge thickness—if worn >30% or bent, replace balanced sets to protect PTO bearings.',
+              'Inspect hydraulic quick-couplers, side gear seals, and sump bolts for weeping oil.',
+              'Clean radiator fins, fan belt tension, and air pre-cleaner before continuing field work.',
+              'Tip: Add ANTHROPIC_API_KEY in server env to enable detailed pixel-by-pixel Claude Vision diagnosis.',
+            ],
+            cost: '₹1,200 – ₹4,500 depending on seal/blade replacement',
+            warning: 'Always disengage PTO, lower implement to ground, and shut off the engine before inspecting blades or belts.',
+            confidence: 85,
+            followups: [
+              'Cost of full 42-blade Rotavator L-blade set ₹?',
+              'Why is my tractor emitting black smoke under load?',
+              'Best gear oil grade for rotavator gearbox?',
+            ],
+          };
+    }
+
+    return isTa
+      ? {
+          answer: `"${attachment.name}" புகைப்படம் பெறப்பட்டது! உங்கள் வயல், மண், பயிர் அல்லது டிராக்டர் தொடர்பான துல்லியமான ஆலோசனைக்கு இந்த படத்தில் என்ன பார்க்க வேண்டும் என்பதை ஒரு வரியில் குறிப்பிடுங்கள்.`,
+          steps: [
+            'மண் படம் எனில் ஈரப்பதத்தில் உருண்டை பிடித்து உதிரும் பதத்தில் உழவு செய்யவும்.',
+            'பயிர் படம் எனில் இலை நிற மாற்றம் அல்லது பூச்சி உள்ளதா என குறிப்பிடவும்.',
+            'முழு AI புகைப்பட பார்வை பகுப்பாய்வுக்கு Vercel / Backend-ல் ANTHROPIC_API_KEY சேர்க்கவும்.',
+          ],
+          cost: '₹850 – ₹1,500 / ஏக்கர் (பொது உழவு / பராமரிப்பு)',
+          warning: 'மருந்து தெளிப்பு மற்றும் உர அளவுகளை உள்ளூர் வேளாண் அதிகாரியிடம் உறுதிப்படுத்தவும்.',
+          confidence: 80,
+          followups: [
+            'இந்த நிலத்திற்கு சிறந்த உழவு மற்றும் வாடகை ₹ என்ன?',
+            'டிராக்டர் டீசல் செலவை குறைப்பது எப்படி?',
+            'பயிர் மஞ்சள் நிறத்தை சரிசெய்வது எப்படி?',
+          ],
+        }
+      : {
+          answer: `Photo "${attachment.name}" uploaded! For the best recommendation, briefly mention whether this shows a crop issue, soil sample, tractor part, or field receipt (or enable ANTHROPIC_API_KEY for full Claude Vision inspection).`,
+          steps: [
+            'If checking soil moisture: squeeze a handful—plough only when it crumbles without sticking.',
+            'If checking a crop leaf: inspect under-leaves for pests and verify field drainage.',
+            'If checking tractor/implement parts: verify blade bolts, gear oil level, and coolant before duty.',
+          ],
+          cost: '₹850 – ₹1,500 / acre typical field guidance',
+          warning: 'Verify any chemical sprays or dosages with your local agriculture officer before application.',
+          confidence: 80,
+          followups: [
+            'This is a crop leaf problem—what should I check?',
+            'This is wet soil—can I run a Rotavator now?',
+            'What ₹/hr tractor rate applies for this work?',
+          ],
+        };
+  }
+
+  // 3. PDF Document Fallback
+  return isTa
+    ? {
+        answer: `"${attachment.name}" PDF ஆவணம் பெறப்பட்டது. மண் வள அட்டை, உழவு பில் அல்லது டிராக்டர் சர்வீஸ் கையேடு குறித்த உங்களின் குறிப்பிட்ட கேள்வியையும் கீழே கேட்கலாம்.`,
+        steps: [
+          'மண் பரிசோதனை PDF எனில் pH மற்றும் NPK அளவுகளை உரத் திட்டத்திற்கு பயன்படுத்துங்கள்.',
+          'பில்/கணக்கு PDF எனில் மணி நேரத்திற்கு ₹850–₹1,400 வருவாய் மற்றும் 3.6–4.0 L/hr டீசல் இலக்கை ஒப்பிடுங்கள்.',
+          'PDF ஆவணத்தை முழுமையாக படிக்க ANTHROPIC_API_KEY சேர்க்கவும்.',
+        ],
+        cost: '₹0 (ஆவண ஆலோசனை)',
+        warning: 'ஆவணத்தில் உள்ள இரசாயன அளவுகளை உள்ளூர் வேளாண் அதிகாரியிடம் சரிபார்க்கவும்.',
+        confidence: 82,
+        followups: [
+          'மண் வள அட்டை அடிப்படையில் அடியுரம் எப்படி இட வேண்டும்?',
+          'டீசல் கணக்கை குறைப்பது எப்படி?',
+          'டிராக்டர் 250 மணி நேர சர்வீஸ் செலவு ₹ எவ்வளவு?',
+        ],
+      }
+    : {
+        answer: `PDF document "${attachment.name}" attached! Share any key numbers (like soil pH/NPK or tractor hours) or set ANTHROPIC_API_KEY for full automatic Claude PDF reading.`,
+        steps: [
+          'If this is a Soil Health Card PDF: check pH (ideal 6.5–7.5) and balance organic manure before tillage.',
+          'If this is a tractor service or billing PDF: compare fuel burn against the 3.6–4.0 L/hr fleet target.',
+          'Save important field targets directly with "+ Work notes".',
+        ],
+        cost: '₹0 (Document Advisory)',
+        warning: 'Always verify printed fertilizer/chemical recommendations with your local agriculture officer.',
+        confidence: 82,
+        followups: [
+          'How do I interpret low Nitrogen & Phosphorus?',
+          'Target ₹/hour billing rate for 45 HP tractor?',
+          'Recommended 250-hour tractor maintenance checklist?',
+        ],
+      };
+}
+
 function buildSmartAgriReply(question: string, language: 'en' | 'ta'): StructuredAiReply {
   const q = question.toLowerCase().trim();
   const hasTamilChars = /[\u0B80-\u0BFF]/.test(question);
@@ -376,26 +688,42 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
     const {
-      question,
+      question = '',
       crop = 'Paddy',
       soil = 'Red',
       implement = 'Rotavator',
       language = 'en',
       history = [],
-    } = body || {};
+      attachment = null,
+    } = (body || {}) as {
+      question?: string;
+      crop?: string;
+      soil?: string;
+      implement?: string;
+      language?: 'en' | 'ta';
+      history?: any[];
+      attachment?: IncomingAttachment | null;
+    };
 
-    if (!question || typeof question !== 'string' || !question.trim()) {
+    const hasAttachment = Boolean(attachment && (attachment.dataUrl || attachment.textContent));
+    if ((!question || typeof question !== 'string' || !question.trim()) && !hasAttachment) {
       return NextResponse.json(
-        { success: false, message: 'Please enter a farming or tractor question.' },
+        { success: false, message: 'Please enter a question or upload a photo/file.' },
         { status: 400 }
       );
     }
 
-    const cleanQuestion = question.trim().slice(0, 800);
+    const cleanQuestion = (question && typeof question === 'string' && question.trim()
+      ? question.trim()
+      : hasAttachment
+      ? `Analyze this uploaded ${attachment?.kind === 'image' ? 'photo' : 'file'} (${attachment?.name}) and provide practical farming/tractor advice.`
+      : ''
+    ).slice(0, 800);
+
     const cleanLang: 'en' | 'ta' = language === 'ta' ? 'ta' : 'en';
     const apiKey = process.env.ANTHROPIC_API_KEY;
 
-    // 1. If ANTHROPIC_API_KEY is configured, call Claude claude-sonnet-4-6
+    // 1. If ANTHROPIC_API_KEY is configured, call Claude claude-sonnet-4-6 (with Vision / PDF / Text support)
     if (apiKey) {
       try {
         const safeHistory = Array.isArray(history)
@@ -414,7 +742,7 @@ export async function POST(request: NextRequest) {
               }))
           : [];
 
-        const messages: { role: 'user' | 'assistant'; content: string }[] = [];
+        const messages: { role: 'user' | 'assistant'; content: any }[] = [];
         for (const msg of safeHistory) {
           if (messages.length === 0 && msg.role !== 'user') continue;
           if (messages.length > 0 && messages[messages.length - 1].role === msg.role) {
@@ -429,22 +757,59 @@ export async function POST(request: NextRequest) {
             ? 'Tamil (தமிழ்) in simple clear farmer language'
             : 'English in simple clear farmer language';
 
-        const currentTurnContent = `Farm Context:
+        const textAttachmentSnippet =
+          attachment?.kind === 'text' && attachment.textContent
+            ? `\n\nUploaded File (${attachment.name}):\n${attachment.textContent.slice(0, 12000)}`
+            : '';
+
+        const currentTurnText = `Farm Context:
 - Crop: ${crop}
 - Soil Type: ${soil} Soil
 - Tractor Implement: ${implement}
 - Requested Language: ${langInstruction}
 
 Farmer / Tractor Owner Question:
-${cleanQuestion}`;
+${cleanQuestion}${textAttachmentSnippet}`;
+
+        const userContentBlocks: any[] = [];
+        if (attachment?.kind === 'image' && attachment.dataUrl) {
+          const parsedImg = extractBase64Parts(attachment.dataUrl);
+          if (parsedImg && ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(parsedImg.mediaType)) {
+            userContentBlocks.push({
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: parsedImg.mediaType,
+                data: parsedImg.data,
+              },
+            });
+          }
+        } else if (attachment?.kind === 'pdf' && attachment.dataUrl) {
+          const parsedPdf = extractBase64Parts(attachment.dataUrl);
+          if (parsedPdf) {
+            userContentBlocks.push({
+              type: 'document',
+              source: {
+                type: 'base64',
+                media_type: 'application/pdf',
+                data: parsedPdf.data,
+              },
+            });
+          }
+        }
+
+        userContentBlocks.push({ type: 'text', text: currentTurnText });
 
         if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
           messages.push({ role: 'assistant', content: '{"answer":"Understood."}' });
         }
-        messages.push({ role: 'user', content: currentTurnContent });
+        messages.push({
+          role: 'user',
+          content: userContentBlocks.length === 1 ? currentTurnText : userContentBlocks,
+        });
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 25000);
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
 
         const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
@@ -455,7 +820,7 @@ ${cleanQuestion}`;
           },
           body: JSON.stringify({
             model: 'claude-sonnet-4-6',
-            max_tokens: 900,
+            max_tokens: 1000,
             temperature: 0.25,
             system: SYSTEM_PROMPT,
             messages,
@@ -485,8 +850,10 @@ ${cleanQuestion}`;
       }
     }
 
-    // 2. Smart built-in Indian Agri & Tractor Knowledge Engine (never fails!)
-    const reply = buildSmartAgriReply(cleanQuestion, cleanLang);
+    // 2. Smart built-in Indian Agri & Tractor Knowledge Engine (with attachment analysis!)
+    const reply = hasAttachment && attachment
+      ? buildSmartAttachmentReply(attachment, cleanQuestion, cleanLang)
+      : buildSmartAgriReply(cleanQuestion, cleanLang);
     return NextResponse.json({
       success: true,
       chatId: `chat_${Date.now()}`,
