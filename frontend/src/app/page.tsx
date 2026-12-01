@@ -827,7 +827,15 @@ export default function Home() {
                 {activeTab === 'ai-chat' && (
                   <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
                 )}
-                <ChatBloomIcon size={22} className="relative z-10" />
+                <ChatBloomIcon
+                  size={22}
+                  muted={activeTab !== 'ai-chat'}
+                  className={`relative z-10 ${
+                    activeTab === 'ai-chat'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-slate-500 dark:text-neutral-400'
+                  }`}
+                />
                 <span className="relative z-10">{t.aiChat || 'AI Chat'}</span>
               </button>
 

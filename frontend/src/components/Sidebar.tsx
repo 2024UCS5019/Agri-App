@@ -84,7 +84,7 @@ export function Sidebar({
     {
       id: 'ai-chat',
       label: t.aiChat || 'AI Chat',
-      icon: <ChatBloomIcon size={22} />,
+      icon: <ChatBloomIcon size={22} muted={activeTab !== 'ai-chat'} />,
       isAiChat: true,
     },
     ...(isOwner
