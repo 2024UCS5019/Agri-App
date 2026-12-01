@@ -330,11 +330,10 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
       <div className="rounded-3xl bg-white/95 dark:bg-neutral-900/90 border border-emerald-200/80 dark:border-emerald-500/20 shadow-sm backdrop-blur-xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 shrink-0 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 via-green-300 to-emerald-500 opacity-80" />
 
-        {/* Left: Chat Bloom Icon (size 48) + green online dot + Title */}
+        {/* Left: Chat Bloom Icon (size 48) + Title */}
         <div className="flex items-center gap-3.5">
           <div className="relative flex items-center justify-center w-12 h-12 shrink-0">
             <ChatBloomIcon size={48} />
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-neutral-900 shadow-[0_0_6px_#10b981]" />
           </div>
 
           <div>
