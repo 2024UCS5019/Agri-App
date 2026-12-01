@@ -3,6 +3,8 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { AiChatHistoryItem, AiChatReply, User, WorkNoteItem } from '@/types';
 import { aiChatAPI } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
+import { ChatBloomIcon } from '@/components/ChatBloomIcon';
 import {
   Send,
   Mic,
@@ -13,13 +15,9 @@ import {
   RotateCcw,
   History,
   FileText,
-  Sparkles,
   Plus,
   Trash2,
   X,
-  Tractor,
-  Layers,
-  Sprout,
   IndianRupee,
   ShieldCheck,
 } from 'lucide-react';
@@ -43,34 +41,11 @@ interface ChatTurn {
   timestamp: string;
 }
 
-const CROPS = [
-  { value: 'Paddy', en: 'Paddy', ta: 'நெல் (Paddy)' },
-  { value: 'Sugarcane', en: 'Sugarcane', ta: 'கரும்பு (Sugarcane)' },
-  { value: 'Groundnut', en: 'Groundnut', ta: 'நிலக்கடலை (Groundnut)' },
-  { value: 'Cotton', en: 'Cotton', ta: 'பருத்தி (Cotton)' },
-  { value: 'Turmeric', en: 'Turmeric', ta: 'மஞ்சள் (Turmeric)' },
-  { value: 'Maize', en: 'Maize', ta: 'மக்காச்சோளம் (Maize)' },
-];
-
-const SOILS = [
-  { value: 'Red', en: 'Red Soil', ta: 'செம்மண் (Red)' },
-  { value: 'Black', en: 'Black Soil', ta: 'கரிசல் மண் (Black)' },
-  { value: 'Sandy', en: 'Sandy Soil', ta: 'மணல் மண் (Sandy)' },
-  { value: 'Clay', en: 'Clay Soil', ta: 'களிமண் (Clay)' },
-];
-
-const IMPLEMENTS = [
-  { value: 'Rotavator', en: 'Rotavator', ta: 'ரோட்டாவேட்டர் (Rotavator)' },
-  { value: 'Spring Cultivator', en: 'Spring Cultivator', ta: 'ஸ்பிரிங் கலப்பை' },
-  { value: 'Disc Cultivator', en: 'Disc Cultivator', ta: 'டிஸ்க் கலப்பை' },
-  { value: 'Harvester', en: 'Harvester', ta: 'அறுவடை இயந்திரம்' },
-];
-
 const SUGGESTIONS = {
   en: [
     {
       title: 'Diesel & RPM Optimization',
-      prompt: 'What is the best tractor gear and RPM to save diesel with this implement?',
+      prompt: 'What is the best tractor gear and RPM to save diesel with a rotavator?',
       tag: 'Fuel Saver',
     },
     {
@@ -80,51 +55,50 @@ const SUGGESTIONS = {
     },
     {
       title: 'Land Prep & Soil Depth',
-      prompt: 'How many passes and what ploughing depth work best for this crop and soil?',
+      prompt: 'How many passes and what ploughing depth work best for paddy and red soil?',
       tag: 'Field Guide',
     },
     {
-      title: 'Implement Maintenance Check',
-      prompt: 'What blades, oil, and safety checks should I inspect before field duty today?',
+      title: 'Tractor Maintenance Check',
+      prompt: 'What engine oil, radiator, and safety checks should I inspect before field duty today?',
       tag: 'Safety',
     },
   ],
   ta: [
     {
       title: 'டீசல் சிக்கனம் & RPM அளவு',
-      prompt: 'இந்த கலப்பைக்கு டீசல் மிச்சப்படுத்த சிறந்த கியர் மற்றும் RPM எவ்வளவு?',
+      prompt: 'ரோட்டாவேட்டருக்கு டீசல் மிச்சப்படுத்த சிறந்த கியர் மற்றும் RPM எவ்வளவு?',
       tag: 'டீசல் சேமிப்பு',
     },
     {
       title: 'மணி & ஏக்கர் வாடகை கட்டணம்',
-      prompt: 'இந்த பயிர் மற்றும் மண்ணிற்கு ஒரு மணி நேரம் அல்லது ஏக்கருக்கு எவ்வளவு ₹ வாடகை வசூலிக்கலாம்?',
+      prompt: 'நெல் மற்றும் கரிசல் மண்ணிற்கு ஒரு மணி நேரம் அல்லது ஏக்கருக்கு எவ்வளவு ₹ வாடகை வசூலிக்கலாம்?',
       tag: 'வாடகை ₹',
     },
     {
       title: 'உழவு ஆழம் & சால் எண்ணிக்கை',
-      prompt: 'இந்த பயிருக்கு எத்தனை முறை உழவு செய்ய வேண்டும் மற்றும் எவ்வளவு ஆழம் சிறந்தது?',
+      prompt: 'நெல் மற்றும் கரும்புக்கு எத்தனை முறை உழவு செய்ய வேண்டும் மற்றும் எவ்வளவு ஆழம் சிறந்தது?',
       tag: 'உழவு வழிகாட்டி',
     },
     {
-      title: 'இயந்திர பராமரிப்பு & பாதுகாப்பு',
-      prompt: 'இன்று வயலுக்கு செல்லும் முன் பிளேடு, ஆயில் மற்றும் பாதுகாப்பு சோதனைகள் என்ன?',
+      title: 'டிராக்டர் பராமரிப்பு & பாதுகாப்பு',
+      prompt: 'இன்று வயலுக்கு செல்லும் முன் இஞ்சின் ஆயில், ரேடியேட்டர் மற்றும் பாதுகாப்பு சோதனைகள் என்ன?',
       tag: 'பாதுகாப்பு',
     },
   ],
 };
 
 export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addToast }) => {
-  const [chatLang, setChatLang] = useState<'en' | 'ta'>('en');
-  const [crop, setCrop] = useState<string>('Paddy');
-  const [soil, setSoil] = useState<string>('Red');
-  const [implement, setImplement] = useState<string>('Rotavator');
+  const { lang } = useLanguage();
+  const chatLang: 'en' | 'ta' = lang === 'ta' ? 'ta' : 'en';
+  const isTa = chatLang === 'ta';
 
   const [messages, setMessages] = useState<ChatTurn[]>([]);
   const [inputText, setInputText] = useState<string>('');
   const [isThinking, setIsThinking] = useState<boolean>(false);
   const [isListening, setIsListening] = useState<boolean>(false);
 
-  // Saved MongoDB drawers (aiChats history & workNotes)
+  // Saved MongoDB / Local drawers (aiChats history & workNotes)
   const [drawerOpen, setDrawerOpen] = useState<'history' | 'notes' | null>(null);
   const [chatHistoryList, setChatHistoryList] = useState<AiChatHistoryItem[]>([]);
   const [workNotesList, setWorkNotesList] = useState<WorkNoteItem[]>([]);
@@ -132,8 +106,6 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
-
-  const isTa = chatLang === 'ta';
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -169,6 +141,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
     if (!cleanQ || isThinking) return;
 
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const detectedLang: 'en' | 'ta' = /[\u0B80-\u0BFF]/.test(cleanQ) ? 'ta' : chatLang;
 
     // Capture last 4 valid messages for context before appending the new turn
     const recentHistory = messages
@@ -197,10 +170,10 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
     try {
       const res = await aiChatAPI.ask({
         question: cleanQ,
-        crop,
-        soil,
-        implement,
-        language: chatLang,
+        crop: 'Paddy',
+        soil: 'Red',
+        implement: 'Rotavator',
+        language: detectedLang,
         history: recentHistory,
       });
 
@@ -236,7 +209,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
     }
   };
 
-  // Save AI answer to MongoDB workNotes
+  // Save AI answer to workNotes
   const handleSaveToWorkNotes = async (turn: ChatTurn) => {
     if (!turn.reply || turn.savedToNotes || turn.savingNote) return;
 
@@ -246,11 +219,8 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
 
     try {
       await aiChatAPI.saveWorkNote({
-        question: turn.questionText || `${crop} • ${implement}`,
+        question: turn.questionText || 'Farm Advice',
         answer: turn.reply.answer,
-        crop,
-        soil,
-        implement,
         cost: turn.reply.cost,
       });
 
@@ -267,14 +237,8 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
     }
   };
 
-  // Load a past MongoDB chat back into view
+  // Load a past chat back into view
   const handleOpenHistoryItem = (item: AiChatHistoryItem) => {
-    setCrop(item.crop || 'Paddy');
-    setSoil(item.soil || 'Red');
-    setImplement(item.implement || 'Rotavator');
-    if (item.language === 'en' || item.language === 'ta') {
-      setChatLang(item.language);
-    }
     const timeLabel = item.createdAt
       ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : '';
@@ -361,36 +325,29 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
   return (
     <div className="flex flex-col h-[calc(100vh-8.5rem)] md:h-[calc(100vh-3.5rem)] max-w-5xl mx-auto font-sora relative">
       {/* ══════════════════════════════════════════════════════════════════
-          1. FUTURISTIC 2060 HEADER (Breathing Orb, Title, EN/தமிழ் Toggle)
+          1. HEADER (ChatBloomIcon 48px + online dot, Title, Subtitle, History & Notes)
           ══════════════════════════════════════════════════════════════════ */}
       <div className="rounded-3xl bg-white/95 dark:bg-neutral-900/90 border border-emerald-200/80 dark:border-emerald-500/20 shadow-sm backdrop-blur-xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 shrink-0 relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 via-green-300 to-emerald-500 opacity-80" />
 
-        {/* Left: Breathing Green Orb + Title */}
+        {/* Left: Chat Bloom Icon (size 48) + green online dot + Title */}
         <div className="flex items-center gap-3.5">
-          <div className="relative flex items-center justify-center w-11 h-11 shrink-0">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-400 to-lime-300 animate-orb-breathe flex items-center justify-center shadow-lg shadow-emerald-500/30">
-              <div className="w-4 h-4 rounded-full bg-white/90 blur-[1px]" />
-            </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-green-400 border-2 border-white dark:border-neutral-900 animate-pulse" />
+          <div className="relative flex items-center justify-center w-12 h-12 shrink-0">
+            <ChatBloomIcon size={48} />
+            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-neutral-900 shadow-[0_0_6px_#10b981]" />
           </div>
 
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                AI Chat
-              </h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/30">
-                2062 Expert
-              </span>
-            </div>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+              AI Chat
+            </h2>
             <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
               {isTa ? 'உங்கள் விவசாய & டிராக்டர் நிபுணர்' : 'Your farm & tractor expert'}
             </p>
           </div>
         </div>
 
-        {/* Right: History, Work Notes, New Chat & EN / தமிழ் Toggle */}
+        {/* Right: New Chat, History & Work Notes */}
         <div className="flex items-center gap-2 flex-wrap">
           {messages.length > 0 && (
             <button
@@ -429,120 +386,20 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
             <FileText className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{isTa ? 'குறிப்புகள்' : 'Work Notes'}</span>
           </button>
-
-          {/* EN / தமிழ் Segmented Toggle */}
-          <div className="flex items-center p-0.5 rounded-xl bg-emerald-50 dark:bg-neutral-950 border border-emerald-200 dark:border-emerald-500/30">
-            <button
-              type="button"
-              onClick={() => setChatLang('en')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                chatLang === 'en'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-white/5'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setChatLang('ta')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                chatLang === 'ta'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-white/5'
-              }`}
-            >
-              தமிழ்
-            </button>
-          </div>
         </div>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
-          2. FARM CONTEXT BAR (Crop, Soil, Implement Dropdowns)
-          ══════════════════════════════════════════════════════════════════ */}
-      <div className="mt-2.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-500/20 p-2.5 sm:px-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
-        {/* Crop Dropdown */}
-        <label className="flex items-center gap-2 bg-white dark:bg-neutral-900 border border-emerald-200/70 dark:border-emerald-500/20 rounded-xl px-3 py-1.5 shadow-xs">
-          <Sprout className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <span className="block text-[9px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400">
-              {isTa ? 'பயிர் (Crop)' : 'Crop'}
-            </span>
-            <select
-              value={crop}
-              onChange={(e) => setCrop(e.target.value)}
-              className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
-            >
-              {CROPS.map((c) => (
-                <option key={c.value} value={c.value} className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white">
-                  {isTa ? c.ta : c.en}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
-
-        {/* Soil Dropdown */}
-        <label className="flex items-center gap-2 bg-white dark:bg-neutral-900 border border-emerald-200/70 dark:border-emerald-500/20 rounded-xl px-3 py-1.5 shadow-xs">
-          <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <span className="block text-[9px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400">
-              {isTa ? 'மண் வகை (Soil)' : 'Soil'}
-            </span>
-            <select
-              value={soil}
-              onChange={(e) => setSoil(e.target.value)}
-              className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
-            >
-              {SOILS.map((s) => (
-                <option key={s.value} value={s.value} className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white">
-                  {isTa ? s.ta : s.en}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
-
-        {/* Implement Dropdown */}
-        <label className="flex items-center gap-2 bg-white dark:bg-neutral-900 border border-emerald-200/70 dark:border-emerald-500/20 rounded-xl px-3 py-1.5 shadow-xs">
-          <Tractor className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <span className="block text-[9px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400">
-              {isTa ? 'கலப்பை / கருவி (Implement)' : 'Implement'}
-            </span>
-            <select
-              value={implement}
-              onChange={(e) => setImplement(e.target.value)}
-              className="w-full bg-transparent text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
-            >
-              {IMPLEMENTS.map((imp) => (
-                <option key={imp.value} value={imp.value} className="bg-white dark:bg-neutral-900 text-slate-900 dark:text-white">
-                  {isTa ? imp.ta : imp.en}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════
-          3. MAIN WORKSPACE (Chat Stream OR Empty State + History Drawer)
+          2. MAIN WORKSPACE (Chat Stream OR Empty State + History Drawer)
           ══════════════════════════════════════════════════════════════════ */}
       <div className="flex-1 min-h-0 mt-2.5 flex gap-3 relative overflow-hidden">
         {/* Main Chat Feed */}
         <div className="flex-1 rounded-3xl bg-white/90 dark:bg-neutral-900/75 border border-emerald-200/70 dark:border-white/10 shadow-sm backdrop-blur-xl p-4 sm:p-6 overflow-y-auto no-scrollbar flex flex-col">
           {messages.length === 0 ? (
-            /* ── EMPTY STATE (Big Breathing Orb + Heading + 4 Suggestion Cards) ── */
+            /* ── EMPTY STATE (ChatBloomIcon 88px centered + Heading + 4 Suggestion Cards) ── */
             <div className="my-auto py-4 flex flex-col items-center text-center max-w-2xl mx-auto w-full space-y-6">
-              <div className="relative flex items-center justify-center">
-                {/* 2062 Orbit Ring */}
-                <div className="absolute w-32 h-32 rounded-full border border-dashed border-emerald-400/50 animate-hud-cw pointer-events-none" />
-                <div className="absolute w-28 h-28 rounded-full border border-emerald-300/40 animate-hud-ccw pointer-events-none" />
-                {/* Big Breathing Green Orb */}
-                <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-400 to-lime-300 animate-orb-breathe flex items-center justify-center shadow-2xl shadow-emerald-500/35">
-                  <Sparkles className="w-8 h-8 text-white drop-shadow" />
-                </div>
+              <div className="flex items-center justify-center">
+                <ChatBloomIcon size={88} />
               </div>
 
               <div className="space-y-1.5">
@@ -551,8 +408,8 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-md mx-auto">
                   {isTa
-                    ? `${currentUser.name || 'விவசாயி'}, ${crop}, ${soil} மண் மற்றும் ${implement} தொடர்பான உடனடி ஆலோசனைகளைப் பெறுங்கள்.`
-                    : `Instant tractor, diesel, implement & crop guidance tailored for ${crop}, ${soil} soil, and ${implement}.`}
+                    ? `${currentUser.name || 'விவசாயி'}, டிராக்டர், டீசல், பயிர், மண் மற்றும் வாடகை தொடர்பான உடனடி ஆலோசனைகளைப் பெறுங்கள்.`
+                    : `Instant tractor, diesel, implement, crop, soil & billing guidance for your daily field operations.`}
                 </p>
               </div>
 
@@ -591,9 +448,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
                         <p className="text-xs sm:text-sm font-medium leading-relaxed whitespace-pre-wrap">
                           {msg.content}
                         </p>
-                        <div className="mt-1.5 flex items-center justify-end gap-2 text-[10px] text-emerald-100/90">
-                          <span>{crop} • {implement}</span>
-                          <span>•</span>
+                        <div className="mt-1.5 flex items-center justify-end text-[10px] text-emerald-100/90">
                           <span>{msg.timestamp}</span>
                         </div>
                       </div>
@@ -626,15 +481,14 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
                   );
                 }
 
-                // AI Structured Answer Card (Green Left Border)
+                // AI Structured Answer Card (Green Left Border) with ChatBloomIcon size 28 aligned at top
                 const reply = msg.reply;
                 if (!reply) return null;
 
                 return (
                   <div key={msg.id} className="flex items-start gap-3">
-                    {/* Small Breathing Orb Avatar */}
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-lime-400 animate-orb-breathe flex items-center justify-center shrink-0 mt-1 shadow-md shadow-emerald-500/25">
-                      <Sparkles className="w-4 h-4 text-white" />
+                    <div className="mt-0.5 shrink-0">
+                      <ChatBloomIcon size={28} />
                     </div>
 
                     <div className="flex-1 max-w-2xl rounded-2xl rounded-tl-sm bg-white dark:bg-neutral-950/90 border border-emerald-200/80 dark:border-white/10 border-l-4 border-l-emerald-500 shadow-sm p-4 sm:p-5 space-y-4">
@@ -750,18 +604,15 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
                 );
               })}
 
-              {/* Bouncing Dots Thinking State */}
+              {/* AI Thinking State: ChatBloomIcon size 28 spinning faster (2s) */}
               {isThinking && (
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-lime-400 animate-orb-breathe flex items-center justify-center shrink-0 shadow-md">
-                    <Sparkles className="w-4 h-4 text-white" />
+                  <div className="mt-0.5 shrink-0">
+                    <ChatBloomIcon size={28} fastSpin={true} />
                   </div>
-                  <div className="rounded-2xl rounded-tl-sm bg-emerald-50/90 dark:bg-neutral-950 border border-emerald-200/80 dark:border-emerald-500/25 border-l-4 border-l-emerald-500 px-4 py-3.5 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-bounce" style={{ animationDelay: '300ms' }} />
-                    <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 ml-1">
-                      {isTa ? 'சிந்திக்கிறது...' : 'Analyzing field conditions...'}
+                  <div className="rounded-2xl rounded-tl-sm bg-emerald-50/90 dark:bg-neutral-950 border border-emerald-200/80 dark:border-emerald-500/25 border-l-4 border-l-emerald-500 px-4 py-3 flex items-center gap-2">
+                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      {isTa ? 'சிந்திக்கிறது...' : 'Thinking...'}
                     </span>
                   </div>
                 </div>
@@ -832,9 +683,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                        <span>{item.crop}</span>
-                        <span>•</span>
-                        <span>{item.implement}</span>
+                        <span>{item.reply?.cost || 'Saved'}</span>
                       </div>
                     </div>
                   ))
@@ -869,7 +718,7 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════
-          4. BOTTOM INPUT BAR (Mic + Text Box + Send) & FOOTER DISCLAIMER
+          3. BOTTOM INPUT BAR (Mic + Text Box + Send) & FOOTER DISCLAIMER
           ══════════════════════════════════════════════════════════════════ */}
       <div className="mt-2.5 shrink-0 space-y-1.5">
         <form

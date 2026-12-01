@@ -5,6 +5,7 @@ import { ActiveTab, User } from '@/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { AnimatedTractorLogo } from '@/components/AnimatedTractorLogo';
+import { ChatBloomIcon } from '@/components/ChatBloomIcon';
 import {
   Receipt,
   FileEdit,
@@ -83,7 +84,7 @@ export function Sidebar({
     {
       id: 'ai-chat',
       label: t.aiChat || 'AI Chat',
-      icon: <span className="text-lg leading-none font-bold text-emerald-500">✦</span>,
+      icon: <ChatBloomIcon size={22} />,
       badge: 'NEW',
       isAiChat: true,
     },
@@ -177,7 +178,7 @@ export function Sidebar({
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
               } ${effectiveCollapsed ? 'justify-center' : ''}`}
             >
-              {item.isAiChat && (
+              {item.isAiChat && isActive && (
                 <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
               )}
               {isActive && (
@@ -188,12 +189,6 @@ export function Sidebar({
                 {item.id === 'billing' && isSessionActive && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981] animate-ping" />
                 )}
-                {item.isAiChat && (
-                  <>
-                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]" />
-                  </>
-                )}
               </div>
               {!effectiveCollapsed && <span className="truncate flex-1 text-left relative z-10">{item.label}</span>}
               {!effectiveCollapsed && item.badge !== undefined && (
@@ -201,7 +196,7 @@ export function Sidebar({
                   item.badge === 'LIVE'
                     ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 animate-pulse flex items-center gap-1 font-mono text-[10px]'
                     : item.badge === 'NEW'
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 text-[9px] font-black tracking-wider'
+                    ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white border-emerald-400/50 text-[9px] font-black tracking-wider shadow-xs'
                     : theme === 'dark'
                     ? 'bg-white/10 text-slate-200 border-white/10'
                     : 'bg-slate-100 text-slate-700 border-slate-200'

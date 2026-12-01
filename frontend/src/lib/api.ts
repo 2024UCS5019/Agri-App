@@ -899,6 +899,79 @@ function getAiAuthHeaders(): Record<string, string> {
   return headers;
 }
 
+function getAiUserId(): string {
+  const user = getLocalSession();
+  return String(user?.id || user?._id || user?.email || 'agri_operator');
+}
+
+function saveLocalAiChat(item: AiChatHistoryItem) {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem('agri_ai_chats');
+    const list: AiChatHistoryItem[] = raw ? JSON.parse(raw) : [];
+    const filtered = list.filter((c) => c._id !== item._id);
+    filtered.unshift(item);
+    localStorage.setItem('agri_ai_chats', JSON.stringify(filtered.slice(0, 40)));
+  } catch {
+    // ignore
+  }
+}
+
+function getLocalAiChats(): AiChatHistoryItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const uid = getAiUserId();
+    const raw = localStorage.getItem('agri_ai_chats');
+    const list: AiChatHistoryItem[] = raw ? JSON.parse(raw) : [];
+    return list.filter((c) => c.userId === uid);
+  } catch {
+    return [];
+  }
+}
+
+function deleteLocalAiChat(id: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem('agri_ai_chats');
+    const list: AiChatHistoryItem[] = raw ? JSON.parse(raw) : [];
+    localStorage.setItem('agri_ai_chats', JSON.stringify(list.filter((c) => c._id !== id)));
+  } catch {
+    // ignore
+  }
+}
+
+function saveLocalWorkNote(note: WorkNoteItem) {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem('agri_work_notes');
+    const list: WorkNoteItem[] = raw ? JSON.parse(raw) : [];
+    list.unshift(note);
+    localStorage.setItem('agri_work_notes', JSON.stringify(list.slice(0, 50)));
+  } catch {
+    // ignore
+  }
+}
+
+function getLocalWorkNotes(): WorkNoteItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const uid = getAiUserId();
+    const raw = localStorage.getItem('agri_work_notes');
+    const list: WorkNoteItem[] = raw ? JSON.parse(raw) : [];
+    return list.filter((n) => n.userId === uid);
+  } catch {
+    return [];
+  }
+}
+
+function shouldTryExternalBackend(): boolean {
+  if (typeof window === 'undefined') return false;
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured) return true;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
 export const aiChatAPI = {
   async ask(payload: {
     question: string;
@@ -908,49 +981,94 @@ export const aiChatAPI = {
     language: 'en' | 'ta';
     history: { role: 'user' | 'assistant'; content: string }[];
   }): Promise<{ success: boolean; chatId?: string; reply?: AiChatReply; createdAt?: string; message?: string }> {
-    const user = getLocalSession();
-    const res = await fetch(`${API_BASE_URL}/ai-chat`, {
-      method: 'POST',
-      headers: getAiAuthHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({
-        ...payload,
-        userId: user?.id || user?._id || user?.email || 'agri_operator',
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.message || 'Unable to reach AI advisor. Please retry.');
+    const userId = getAiUserId();
+    const bodyStr = JSON.stringify({ ...payload, userId });
+    const headers = getAiAuthHeaders();
+
+    let result: any = null;
+
+    if (shouldTryExternalBackend()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/ai-chat`, {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: bodyStr,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.success && data?.reply) result = data;
+        }
+      } catch {
+        // Fall through cleanly to same-origin Next.js /api/ai-chat route
+      }
     }
-    return data;
+
+    if (!result) {
+      const localRes = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyStr,
+      });
+      const localData = await localRes.json();
+      if (!localRes.ok || !localData?.success || !localData?.reply) {
+        throw new Error(localData?.message || 'Unable to reach AI advisor. Please retry.');
+      }
+      result = localData;
+    }
+
+    if (result?.reply) {
+      saveLocalAiChat({
+        _id: result.chatId || `chat_${Date.now()}`,
+        userId,
+        question: payload.question,
+        crop: payload.crop,
+        soil: payload.soil,
+        implement: payload.implement,
+        language: payload.language,
+        reply: result.reply,
+        createdAt: result.createdAt || new Date().toISOString(),
+      });
+    }
+
+    return result;
   },
 
   async getHistory(): Promise<AiChatHistoryItem[]> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/ai-chat/history`, {
-        method: 'GET',
-        headers: getAiAuthHeaders(),
-        credentials: 'include',
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      return Array.isArray(data.chats) ? data.chats : [];
-    } catch {
-      return [];
+    if (shouldTryExternalBackend()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/ai-chat/history`, {
+          method: 'GET',
+          headers: getAiAuthHeaders(),
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.chats) && data.chats.length > 0) {
+            return data.chats;
+          }
+        }
+      } catch {
+        // fallback to localStorage
+      }
     }
+    return getLocalAiChats();
   },
 
   async deleteHistory(id: string): Promise<boolean> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/ai-chat/history/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: getAiAuthHeaders(),
-        credentials: 'include',
-      });
-      return res.ok;
-    } catch {
-      return false;
+    deleteLocalAiChat(id);
+    if (shouldTryExternalBackend()) {
+      try {
+        await fetch(`${API_BASE_URL}/ai-chat/history/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: getAiAuthHeaders(),
+          credentials: 'include',
+        });
+      } catch {
+        // ignore
+      }
     }
+    return true;
   },
 
   async saveWorkNote(payload: {
@@ -961,36 +1079,62 @@ export const aiChatAPI = {
     implement?: string;
     cost?: string;
   }): Promise<{ success: boolean; note?: WorkNoteItem; message?: string }> {
-    const user = getLocalSession();
-    const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
-      method: 'POST',
-      headers: getAiAuthHeaders(),
-      credentials: 'include',
-      body: JSON.stringify({
-        ...payload,
-        userId: user?.id || user?._id || user?.email || 'agri_operator',
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      throw new Error(data.message || 'Could not save to Work Notes.');
+    const userId = getAiUserId();
+    const localNote: WorkNoteItem = {
+      _id: `note_${Date.now()}`,
+      userId,
+      question: payload.question,
+      answer: payload.answer,
+      crop: payload.crop,
+      soil: payload.soil,
+      implement: payload.implement,
+      cost: payload.cost,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (shouldTryExternalBackend()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
+          method: 'POST',
+          headers: getAiAuthHeaders(),
+          credentials: 'include',
+          body: JSON.stringify({ ...payload, userId }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.success && data?.note) {
+            saveLocalWorkNote(data.note);
+            return data;
+          }
+        }
+      } catch {
+        // fallback to local note storage
+      }
     }
-    return data;
+
+    saveLocalWorkNote(localNote);
+    return { success: true, note: localNote, message: 'Saved to Work Notes!' };
   },
 
   async getWorkNotes(): Promise<WorkNoteItem[]> {
-    try {
-      const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
-        method: 'GET',
-        headers: getAiAuthHeaders(),
-        credentials: 'include',
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      return Array.isArray(data.notes) ? data.notes : [];
-    } catch {
-      return [];
+    if (shouldTryExternalBackend()) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/ai-chat/work-notes`, {
+          method: 'GET',
+          headers: getAiAuthHeaders(),
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.notes) && data.notes.length > 0) {
+            return data.notes;
+          }
+        }
+      } catch {
+        // fallback to localStorage
+      }
     }
+    return getLocalWorkNotes();
   },
 };
 

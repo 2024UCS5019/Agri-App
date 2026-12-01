@@ -466,4 +466,37 @@ body,
   animation: aiShimmerSweep 3.8s ease-in-out infinite;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   CHAT BLOOM ICON ANIMATIONS
+   ══════════════════════════════════════════════════════════════════ */
+.bl-spin,
+.bl-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bl-spin {
+  animation: blspin 14s linear infinite;
+}
+.bl-pulse {
+  animation: blpulse 2.6s ease-in-out infinite;
+}
+@keyframes blspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes blpulse {
+  50% {
+    transform: scale(1.14);
+    opacity: 0.75;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bl-spin,
+  .bl-pulse {
+    animation: none;
+  }
+}
+
+
 

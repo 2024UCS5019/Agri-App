@@ -27,6 +27,7 @@ import { OwnerDashboardSection } from '@/components/OwnerDashboardSection';
 import { AiChatSection } from '@/components/AiChatSection';
 import { ProfilePopupModal } from '@/components/ProfilePopupModal';
 import { AnimatedTractorLogo } from '@/components/AnimatedTractorLogo';
+import { ChatBloomIcon } from '@/components/ChatBloomIcon';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   Menu,
@@ -823,16 +824,14 @@ export default function Home() {
                     : 'bg-emerald-50/60 dark:bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/20'
                 }`}
               >
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
+                {activeTab === 'ai-chat' && (
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
+                )}
                 <div className="flex items-center gap-3 relative z-10">
-                  <div className="relative">
-                    <span className="text-base leading-none font-bold text-emerald-500">✦</span>
-                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                    <span className="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
+                  <ChatBloomIcon size={22} />
                   <span>{t.aiChat || 'AI Chat'}</span>
                 </div>
-                <span className="relative z-10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
+                <span className="relative z-10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-full bg-gradient-to-r from-emerald-500 to-green-600 text-white border border-emerald-400/50 shadow-xs">
                   NEW
                 </span>
               </button>
