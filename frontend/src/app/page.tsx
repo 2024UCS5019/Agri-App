@@ -506,8 +506,8 @@ export default function Home() {
       const selectedTines = tineMatch ? tineMatch[1] : '9';
 
       const continuedSession: ActiveTractorSession = {
-        isRunning: true,
-        startTimestamp: Date.now(),
+        isRunning: false,
+        startTimestamp: null,
         accumulatedSeconds: prevSecs,
         customerName: bill.customerName || '',
         customerPhone: bill.customerPhone || '',
@@ -532,8 +532,8 @@ export default function Home() {
       setLiveSessionSeconds(prevSecs);
       handleTabChange('billing');
       addToast(
-        `▶ Timer running! Continuing work for ${bill.customerName} from ${bill.durationFormatted || formatDigitalTime(prevSecs)}.`,
-        'success'
+        `⏱️ Loaded ${bill.customerName} (${bill.durationFormatted || formatDigitalTime(prevSecs)}). Press Start Work when ready!`,
+        'info'
       );
     },
     [addToast, handleTabChange, user.name]

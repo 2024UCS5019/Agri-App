@@ -426,11 +426,10 @@ export const WorkHistorySection: React.FC<WorkHistorySectionProps> = ({
                             <button
                               type="button"
                               onClick={() => onContinueWork(bill)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white dark:text-neutral-950 font-bold text-[11px] transition-all shadow-sm shadow-emerald-500/20 active:scale-95"
-                              title={`Continue tractor timer for ${bill.customerName} (resuming from ${bill.durationFormatted})`}
+                              className="p-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white dark:text-neutral-950 transition-all border border-emerald-500 shadow-sm active:scale-95"
+                              title={`${t.continueWork || 'Continue Work'} — ${bill.customerName} (${bill.durationFormatted})`}
                             >
-                              <Play className="w-3 h-3 fill-current" />
-                              <span>{t.continueWork || 'Continue Work'}</span>
+                              <Play className="w-3.5 h-3.5 fill-current" />
                             </button>
                           )}
                           <button

@@ -603,7 +603,7 @@ export function NewBillSection({
                     {customerName || 'Customer'}
                   </span>
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
-                    Timer resumed from previous session duration. Saving will update this customer&apos;s bill with the new total time.
+                    Previous session time loaded. Click Start Work manually when ready to continue counting; saving updates this customer&apos;s bill.
                   </p>
                 </div>
               </div>
