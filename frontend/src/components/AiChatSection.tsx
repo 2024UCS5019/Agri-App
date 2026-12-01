@@ -1172,16 +1172,6 @@ export const AiChatSection: React.FC<AiChatSectionProps> = ({ currentUser, addTo
             )}
           </div>
 
-          {/* Direct Quick Take Photo Button */}
-          <button
-            type="button"
-            onClick={handleOpenCamera}
-            className="p-2 sm:p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-white/5 dark:hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 transition-all shrink-0"
-            title={isTa ? 'கேமராவில் புகைப்படம் எடுக்க' : 'Take Photo with Camera'}
-          >
-            <Camera className="w-4 h-4" />
-          </button>
-
           {/* Voice Input Mic Button */}
           <button
             type="button"
