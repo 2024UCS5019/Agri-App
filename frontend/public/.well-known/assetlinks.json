@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.agriapp.fleet",
+      "sha256_cert_fingerprints": [
+        "23:FC:19:EF:48:EA:6E:21:81:2B:A1:0E:75:3A:C3:01:07:EC:DC:D9:8C:88:50:D0:D8:CA:05:E6:E2:0F:20:EA"
+      ]
+    }
+  }
+]
