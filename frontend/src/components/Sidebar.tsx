@@ -85,7 +85,6 @@ export function Sidebar({
       id: 'ai-chat',
       label: t.aiChat || 'AI Chat',
       icon: <ChatBloomIcon size={22} />,
-      badge: 'NEW',
       isAiChat: true,
     },
     ...(isOwner
@@ -169,10 +168,6 @@ export function Sidebar({
                   ? theme === 'dark'
                     ? 'bg-gradient-to-r from-emerald-500/15 to-emerald-500/5 text-emerald-400 border border-emerald-500/30 shadow-emerald-glow'
                     : 'bg-emerald-50 text-emerald-700 border border-emerald-500/40 shadow-sm'
-                  : item.isAiChat
-                  ? theme === 'dark'
-                    ? 'bg-emerald-500/5 text-emerald-300 hover:bg-emerald-500/15 border border-emerald-500/20'
-                    : 'bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70 border border-emerald-200/80'
                   : theme === 'dark'
                   ? 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'

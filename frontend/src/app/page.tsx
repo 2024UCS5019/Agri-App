@@ -818,22 +818,17 @@ export default function Home() {
                   handleTabChange('ai-chat');
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all relative overflow-hidden ${
+                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold font-sora transition-all relative overflow-hidden ${
                   activeTab === 'ai-chat'
                     ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shadow-sm'
-                    : 'bg-emerald-50/60 dark:bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/20'
+                    : 'text-slate-600 dark:text-neutral-400 hover:bg-slate-100 dark:hover:bg-neutral-900 border border-transparent'
                 }`}
               >
                 {activeTab === 'ai-chat' && (
                   <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent animate-ai-shimmer" />
                 )}
-                <div className="flex items-center gap-3 relative z-10">
-                  <ChatBloomIcon size={22} />
-                  <span>{t.aiChat || 'AI Chat'}</span>
-                </div>
-                <span className="relative z-10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-full bg-gradient-to-r from-emerald-500 to-green-600 text-white border border-emerald-400/50 shadow-xs">
-                  NEW
-                </span>
+                <ChatBloomIcon size={22} className="relative z-10" />
+                <span className="relative z-10">{t.aiChat || 'AI Chat'}</span>
               </button>
 
               {/* Owner AI Hub */}
