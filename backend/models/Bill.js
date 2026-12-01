@@ -63,6 +63,14 @@ const billSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  season: {
+    type: String,
+    default: ''
+  },
+  location: {
+    type: String,
+    default: ''
+  },
   date: {
     type: String,
     default: () => {

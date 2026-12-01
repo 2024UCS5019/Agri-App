@@ -503,6 +503,11 @@ export default function Home() {
         const mins = mMatch ? parseInt(mMatch[1], 10) : 0;
         prevSecs = hrs * 3600 + mins * 60;
       }
+      const prevAmount = Number(bill.totalAmount) || 0;
+      const prevHrs = Math.floor(prevSecs / 3600);
+      const prevMins = Math.floor((prevSecs % 3600) / 60);
+      const prevFmt =
+        bill.durationFormatted || `${prevHrs}h ${prevMins.toString().padStart(2, '0')}m`;
 
       const rawWork = bill.workType || 'Rotavator';
       const isSpring = rawWork.toLowerCase().includes('spring');
@@ -514,7 +519,10 @@ export default function Home() {
       const continuedSession: ActiveTractorSession = {
         isRunning: false,
         startTimestamp: null,
-        accumulatedSeconds: prevSecs,
+        accumulatedSeconds: 0,
+        previousDurationSecs: prevSecs,
+        previousAmount: prevAmount,
+        previousDurationFormatted: prevFmt,
         customerName: bill.customerName || '',
         customerPhone: bill.customerPhone || '',
         selectedWork,
@@ -535,10 +543,10 @@ export default function Home() {
 
       saveActiveSession(continuedSession);
       setActiveSession(continuedSession);
-      setLiveSessionSeconds(prevSecs);
+      setLiveSessionSeconds(0);
       handleTabChange('billing');
       addToast(
-        `⏱️ Loaded ${bill.customerName} (${bill.durationFormatted || formatDigitalTime(prevSecs)}). Press Start Work when ready!`,
+        `⏱️ Loaded ${bill.customerName} (Prev: ${prevFmt} • ₹${prevAmount}). Press Start Work or add time — totals will add automatically!`,
         'info'
       );
     },
@@ -988,7 +996,7 @@ export default function Home() {
                       )}
                       <span>•</span>
                       <span className="text-emerald-400 font-semibold font-mono">
-                        ₹{calculateSessionAmount(liveSessionSeconds, activeSession.hourlyRate).toLocaleString()}
+                        ₹{((activeSession.previousAmount || 0) + calculateSessionAmount(liveSessionSeconds, activeSession.hourlyRate)).toLocaleString()}
                       </span>
                     </div>
                   </div>
@@ -998,7 +1006,7 @@ export default function Home() {
                 <div className="flex items-center justify-between md:justify-end gap-3.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/10">
                   <div className="text-left md:text-right">
                     <div className="font-mono font-extrabold text-2xl text-emerald-400 tracking-wider tabular-nums drop-shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-                      {formatDigitalTime(liveSessionSeconds)}
+                      {formatDigitalTime((activeSession.previousDurationSecs || 0) + liveSessionSeconds)}
                     </div>
                     <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
                       ₹{activeSession.hourlyRate}/hr • Active

@@ -119,6 +119,9 @@ export interface ActiveTractorSession {
   lastUpdated: number;
   continuedFromBillId?: string;
   continuedFromBillCode?: string;
+  previousDurationSecs?: number;
+  previousAmount?: number;
+  previousDurationFormatted?: string;
 }
 
 export type ActiveTab = 'billing' | 'manual-bill' | 'history' | 'analytics' | 'profile' | 'drivers' | 'settings' | 'loader' | 'owner-dashboard' | 'ai-chat';

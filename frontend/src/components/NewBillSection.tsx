@@ -95,6 +95,15 @@ export function NewBillSection({
   const [continuedFromBillCode, setContinuedFromBillCode] = useState<string | undefined>(
     existingSession?.continuedFromBillCode
   );
+  const [previousDurationSecs, setPreviousDurationSecs] = useState<number>(
+    existingSession?.previousDurationSecs || 0
+  );
+  const [previousAmount, setPreviousAmount] = useState<number>(
+    existingSession?.previousAmount || 0
+  );
+  const [previousDurationFormatted, setPreviousDurationFormatted] = useState<string | undefined>(
+    existingSession?.previousDurationFormatted
+  );
 
   // Strict Indian mobile validator (rejects 11 digits, incomplete numbers, or numbers not starting with 6-9)
   const validateIndianMobile = (phone: string): { isValid: boolean; error?: string; cleanDigits: string } => {
@@ -239,6 +248,9 @@ export function NewBillSection({
         setManualMins(session.manualMins || '');
         setContinuedFromBillId(session.continuedFromBillId);
         setContinuedFromBillCode(session.continuedFromBillCode);
+        setPreviousDurationSecs(session.previousDurationSecs || 0);
+        setPreviousAmount(session.previousAmount || 0);
+        setPreviousDurationFormatted(session.previousDurationFormatted);
         setTimerSeconds(computeLiveSeconds(session));
         setIsRunning(session.isRunning);
       } else {
@@ -247,6 +259,9 @@ export function NewBillSection({
         setIsRunning(false);
         setContinuedFromBillId(undefined);
         setContinuedFromBillCode(undefined);
+        setPreviousDurationSecs(0);
+        setPreviousAmount(0);
+        setPreviousDurationFormatted(undefined);
       }
     };
 
@@ -324,6 +339,9 @@ export function NewBillSection({
       isRunning: true,
       startTimestamp: Date.now(),
       accumulatedSeconds: liveSecs,
+      previousDurationSecs,
+      previousAmount,
+      previousDurationFormatted,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       selectedWork,
@@ -386,8 +404,15 @@ export function NewBillSection({
 
     const currentSession = getActiveSession();
     const currentTimerSecs = currentSession ? computeLiveSeconds(currentSession) : timerSeconds;
-    const effectiveSecs = currentTimerSecs + (parseFloat(manualHours) || 0) * 3600 + (parseFloat(manualMins) || 0) * 60;
-    if (effectiveSecs <= 0) {
+    const manualSecs = Math.floor((parseFloat(manualHours) || 0) * 3600 + (parseFloat(manualMins) || 0) * 60);
+    const currentWorkSecs = currentTimerSecs + manualSecs;
+    const combinedSecs = previousDurationSecs + currentWorkSecs;
+
+    if (continuedFromBillId && currentWorkSecs <= 0) {
+      notify('⚠️ Please run the work timer or enter additional hours/minutes to add to previous work');
+      return;
+    }
+    if (combinedSecs <= 0) {
       notify('⚠️ Please run the work timer or enter duration before ending work');
       return;
     }
@@ -398,6 +423,9 @@ export function NewBillSection({
         isRunning: false,
         startTimestamp: null,
         accumulatedSeconds: currentTimerSecs,
+        previousDurationSecs,
+        previousAmount,
+        previousDurationFormatted,
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         lastUpdated: Date.now(),
@@ -422,11 +450,12 @@ export function NewBillSection({
       if (selectedWork === 'Spring Cultivator') {
         workLabel += ` (${selectedTines} Spring)`;
       }
-      const totalM = effectiveSecs / 60;
-      const hD = Math.floor(totalM / 60);
-      const mD = Math.floor(totalM % 60);
+      const totalRoundedM = Math.round(combinedSecs / 60);
+      const hD = Math.floor(totalRoundedM / 60);
+      const mD = totalRoundedM % 60;
       const durationFmt = `${hD}h ${mD.toString().padStart(2, '0')}m`;
-      const calcAmount = Math.round((hourlyRate * totalM) / 60);
+      const currentAmount = Math.round((hourlyRate * (currentWorkSecs / 60)) / 60);
+      const calcAmount = previousAmount + currentAmount;
 
       const serviceConfig = getLocalTractorServiceConfig();
       const endWorkBill: Partial<Bill> = {
@@ -441,7 +470,7 @@ export function NewBillSection({
         status: paymentStatus,
         season: season.trim(),
         location: location.trim(),
-        billId: `#AGRI-${Math.floor(1000 + Math.random() * 9000)}`,
+        billId: continuedFromBillCode || `#AGRI-${Math.floor(1000 + Math.random() * 9000)}`,
         date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(/[\s\-/]?2026/g, '').trim(),
       };
 
@@ -449,9 +478,9 @@ export function NewBillSection({
         // Directly dispatch SMS to customer number with razor-sharp alignment
         dispatchCustomerSMS(endWorkBill, 'Mahindra 575 DI (45 HP)', serviceConfig);
         setSmsDispatchedForSession(true);
-        notify(`📱 Work ended! Official SMS invoice directly dispatched to ${customerName.trim()} (${formattedDisplay})`);
+        notify(`📱 Work ended! Official SMS invoice (Total ${durationFmt} • ₹${calcAmount}) dispatched to ${customerName.trim()} (${formattedDisplay})`);
       } else {
-        notify(`🏁 Work ended! Duration recorded (${durationFmt}). Click "Save Invoice" below to save.`);
+        notify(`🏁 Work ended! Combined total recorded (${durationFmt} • ₹${calcAmount}). Click "Save Invoice" below to save.`);
       }
     } else if (customerPhone.trim()) {
       notify('⚠️ Work ended! Please enter a valid 10-digit mobile number to dispatch the SMS invoice.');
@@ -461,6 +490,38 @@ export function NewBillSection({
   };
 
   const handleResetTimer = () => {
+    setIsRunning(false);
+    setWorkEnded(false);
+    setSmsDispatchedForSession(false);
+    setTimerSeconds(0);
+    setManualHours('');
+    setManualMins('');
+    setFormErrors({});
+
+    if (continuedFromBillId) {
+      const current = getActiveSession();
+      if (current) {
+        saveActiveSession({
+          ...current,
+          isRunning: false,
+          startTimestamp: null,
+          accumulatedSeconds: 0,
+          manualHours: '',
+          manualMins: '',
+          lastUpdated: Date.now(),
+        });
+      }
+      notify('🔄 Current work timer reset to 00:00:00 (previous bill time preserved).');
+    } else {
+      clearSession();
+      setPreviousDurationSecs(0);
+      setPreviousAmount(0);
+      setPreviousDurationFormatted(undefined);
+      notify('🔄 Timer reset to 00:00:00.');
+    }
+  };
+
+  const handleCancelContinue = () => {
     clearSession();
     setIsRunning(false);
     setWorkEnded(false);
@@ -471,25 +532,36 @@ export function NewBillSection({
     setFormErrors({});
     setContinuedFromBillId(undefined);
     setContinuedFromBillCode(undefined);
-    notify('🔄 Timer reset to 00:00:00.');
+    setPreviousDurationSecs(0);
+    setPreviousAmount(0);
+    setPreviousDurationFormatted(undefined);
+    notify('Cleared continued bill mode. Ready for a fresh tractor bill.');
   };
 
-  // Calculation helpers
-  const getEffectiveSeconds = () => {
-    let s = timerSeconds;
+  // Calculation helpers: Current session + Previous continued bill = Combined total
+  const getCurrentManualSeconds = () => {
     const mH = parseFloat(manualHours) || 0;
     const mM = parseFloat(manualMins) || 0;
-    if (mH > 0 || mM > 0) {
-      s += Math.floor(mH * 3600 + mM * 60);
-    }
-    return s;
+    return mH > 0 || mM > 0 ? Math.floor(mH * 3600 + mM * 60) : 0;
   };
 
-  const totalEffectiveSeconds = getEffectiveSeconds();
-  const totalMins = totalEffectiveSeconds / 60;
-  const hoursDisplay = Math.floor(totalMins / 60);
-  const minsDisplay = Math.floor(totalMins % 60);
-  const totalCalculatedAmount = Math.round((hourlyRate * totalMins) / 60);
+  const currentSessionSeconds = timerSeconds + getCurrentManualSeconds();
+  const currentRoundedMins = Math.round(currentSessionSeconds / 60);
+  const currentHoursDisplay = Math.floor(currentRoundedMins / 60);
+  const currentMinsDisplay = currentRoundedMins % 60;
+  const currentCalculatedAmount = Math.round((hourlyRate * (currentSessionSeconds / 60)) / 60);
+
+  const totalEffectiveSeconds = previousDurationSecs + currentSessionSeconds;
+  const totalRoundedMins = Math.round(totalEffectiveSeconds / 60);
+  const hoursDisplay = Math.floor(totalRoundedMins / 60);
+  const minsDisplay = totalRoundedMins % 60;
+  const totalCalculatedAmount = previousAmount + currentCalculatedAmount;
+
+  const isContinuingBill = Boolean(continuedFromBillId || previousDurationSecs > 0 || previousAmount > 0);
+  const prevFallbackH = Math.floor(Math.round(previousDurationSecs / 60) / 60);
+  const prevFallbackM = Math.round(previousDurationSecs / 60) % 60;
+  const prevFormattedDisplay =
+    previousDurationFormatted || `${prevFallbackH}h ${prevFallbackM.toString().padStart(2, '0')}m`;
 
   const handleSubmitBill = (e: React.FormEvent) => {
     e.preventDefault();
@@ -500,6 +572,10 @@ export function NewBillSection({
         phone: validation.phoneErr,
       });
       notify('⚠️ Security Alert: Farmer Name and valid 10-digit Phone Number are required to generate invoice.');
+      return;
+    }
+    if (continuedFromBillId && currentSessionSeconds <= 0) {
+      notify('⚠️ Please run the work timer or enter additional hours/minutes to add to previous work');
       return;
     }
     if (totalEffectiveSeconds <= 0) {
@@ -571,6 +647,9 @@ export function NewBillSection({
     setManualMins('');
     setContinuedFromBillId(undefined);
     setContinuedFromBillCode(undefined);
+    setPreviousDurationSecs(0);
+    setPreviousAmount(0);
+    setPreviousDurationFormatted(undefined);
   };
 
   return (
@@ -594,19 +673,30 @@ export function NewBillSection({
 
           {/* ⚡ Active Continued Work Banner */}
           {continuedFromBillId && (
-            <div className="mb-5 p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3 animate-fadeIn">
-              <div className="flex items-center gap-2.5 text-xs">
+            <div className="mb-5 p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-900 dark:text-emerald-200 flex flex-wrap items-center justify-between gap-3 animate-fadeIn">
+              <div className="flex items-center gap-2.5 text-xs min-w-0">
                 <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400 fill-current shrink-0" />
-                <div>
+                <div className="min-w-0">
                   <span className="font-bold">
                     Continuing Work {continuedFromBillCode ? `(${continuedFromBillCode})` : ''} for{' '}
                     {customerName || 'Customer'}
                   </span>
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
-                    Previous session time loaded. Click Start Work manually when ready to continue counting; saving updates this customer&apos;s bill.
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90 mt-0.5">
+                    Previous: <strong>{prevFormattedDisplay}</strong> (<strong>₹{previousAmount.toLocaleString()}</strong>) + Current:{' '}
+                    <strong>{formatDigitalTime(currentSessionSeconds)}</strong> (<strong>₹{currentCalculatedAmount.toLocaleString()}</strong>) ={' '}
+                    <strong>{hoursDisplay}h {minsDisplay}m</strong> (<strong>₹{totalCalculatedAmount.toLocaleString()}</strong>)
                   </p>
                 </div>
               </div>
+              {!isRunning && (
+                <button
+                  type="button"
+                  onClick={handleCancelContinue}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/80 dark:bg-black/40 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 hover:bg-white dark:hover:bg-black/60 transition-colors shrink-0"
+                >
+                  Exit Continue
+                </button>
+              )}
             </div>
           )}
 
@@ -1037,7 +1127,7 @@ export function NewBillSection({
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]" />
                   {t.timerRunning}
                 </span>
-              ) : totalEffectiveSeconds > 0 ? (
+              ) : currentSessionSeconds > 0 ? (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                   <Pause className="w-3 h-3 text-amber-500" />
                   Paused
@@ -1053,11 +1143,39 @@ export function NewBillSection({
             {/* Compact Digital Clock Display */}
             <div className="py-1">
               <div className="font-sora font-extrabold text-3xl sm:text-4xl text-slate-900 dark:text-white tracking-widest tabular-nums drop-shadow-[0_0_15px_rgba(16,185,129,0.2)]">
-                {formatDigitalTime(totalEffectiveSeconds)}
+                {formatDigitalTime(isContinuingBill ? currentSessionSeconds : totalEffectiveSeconds)}
               </div>
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                {hoursDisplay}h {minsDisplay}m {t.effectiveDuration.toLowerCase()} • ₹{hourlyRate}/hr
+                {isContinuingBill ? (
+                  <span>
+                    Current session • Combined: {hoursDisplay}h {minsDisplay}m ({formatDigitalTime(totalEffectiveSeconds)}) • ₹{hourlyRate}/hr
+                  </span>
+                ) : (
+                  <span>
+                    {hoursDisplay}h {minsDisplay}m {t.effectiveDuration.toLowerCase()} • ₹{hourlyRate}/hr
+                  </span>
+                )}
               </div>
+
+              {isContinuingBill && (
+                <div className="grid grid-cols-3 gap-1.5 mt-3 text-[11px]">
+                  <div className="p-2 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Previous</div>
+                    <div className="font-bold text-slate-900 dark:text-white font-mono">{prevFormattedDisplay}</div>
+                    <div className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">₹{previousAmount.toLocaleString()}</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-500/30">
+                    <div className="text-[10px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-semibold">+ Current</div>
+                    <div className="font-bold text-slate-900 dark:text-white font-mono">{currentHoursDisplay}h {currentMinsDisplay.toString().padStart(2, '0')}m</div>
+                    <div className="font-bold text-emerald-700 dark:text-emerald-400 font-mono">₹{currentCalculatedAmount.toLocaleString()}</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-500/30">
+                    <div className="text-[10px] uppercase tracking-wider text-amber-800 dark:text-amber-300 font-semibold">= Total</div>
+                    <div className="font-bold text-slate-900 dark:text-white font-mono">{hoursDisplay}h {minsDisplay.toString().padStart(2, '0')}m</div>
+                    <div className="font-bold text-amber-700 dark:text-amber-300 font-mono">₹{totalCalculatedAmount.toLocaleString()}</div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Three Operation Buttons: Start Work | Stop Work | End Work */}
@@ -1102,9 +1220,9 @@ export function NewBillSection({
               <button
                 type="button"
                 onClick={handleEndWork}
-                disabled={totalEffectiveSeconds <= 0}
+                disabled={isContinuingBill ? currentSessionSeconds <= 0 : totalEffectiveSeconds <= 0}
                 className={`py-2.5 px-2 rounded-xl font-sora font-bold text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 transition-all shadow-sm ${
-                  totalEffectiveSeconds <= 0
+                  (isContinuingBill ? currentSessionSeconds <= 0 : totalEffectiveSeconds <= 0)
                     ? 'bg-rose-500/10 text-rose-700/40 dark:text-rose-300/30 cursor-not-allowed border border-rose-500/15'
                     : workEnded
                     ? 'bg-emerald-600 text-white ring-2 ring-emerald-400 shadow-md'
@@ -1235,10 +1353,31 @@ export function NewBillSection({
                 <span>{t.driverNameLabel}:</span>
                 <strong className="text-slate-900 dark:text-white font-medium">{driverName}</strong>
               </div>
-              <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>{t.effectiveDuration}:</span>
-                <strong className="text-slate-900 dark:text-white font-medium">{hoursDisplay} {t.hours} {minsDisplay} {t.minutes}</strong>
-              </div>
+              {isContinuingBill ? (
+                <>
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                    <span>Previous Work:</span>
+                    <strong className="text-slate-900 dark:text-white font-medium">
+                      {prevFormattedDisplay} • ₹{previousAmount.toLocaleString()}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                    <span>+ Current Work:</span>
+                    <strong className="font-semibold">
+                      {currentHoursDisplay} {t.hours} {currentMinsDisplay} {t.minutes} • ₹{currentCalculatedAmount.toLocaleString()}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-white/10">
+                    <span>Total Combined Duration:</span>
+                    <strong className="text-slate-900 dark:text-white font-bold">{hoursDisplay} {t.hours} {minsDisplay} {t.minutes}</strong>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <span>{t.effectiveDuration}:</span>
+                  <strong className="text-slate-900 dark:text-white font-medium">{hoursDisplay} {t.hours} {minsDisplay} {t.minutes}</strong>
+                </div>
+              )}
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
                 <span>{t.ratePerHour}:</span>
                 <strong className="text-slate-900 dark:text-white font-medium">₹{hourlyRate} / hr</strong>
@@ -1246,7 +1385,9 @@ export function NewBillSection({
             </div>
 
             <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex items-baseline justify-between">
-              <span className="font-sora font-semibold text-sm text-slate-700 dark:text-slate-300">{t.totalPayable}:</span>
+              <span className="font-sora font-semibold text-sm text-slate-700 dark:text-slate-300">
+                {isContinuingBill ? 'Combined Payable (Prev + Current):' : `${t.totalPayable}:`}
+              </span>
               <span className="font-sora font-extrabold text-3xl text-amber-600 dark:text-gold-400 tabular-nums">
                 ₹{totalCalculatedAmount.toLocaleString()}
               </span>
