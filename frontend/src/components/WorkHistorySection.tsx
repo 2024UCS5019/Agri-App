@@ -16,6 +16,7 @@ import {
   IndianRupee,
   CheckCircle2,
   StickyNote,
+  Play,
 } from 'lucide-react';
 import { NoteReminderModal } from './NoteReminderModal';
 
@@ -29,6 +30,7 @@ interface WorkHistorySectionProps {
   onShareInvoice?: (bill: Bill) => void;
   onNewBillClick: () => void;
   onUpdateBillNote?: (id: string, notes: string) => void;
+  onContinueWork?: (bill: Bill) => void;
   addToast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -41,6 +43,7 @@ export const WorkHistorySection: React.FC<WorkHistorySectionProps> = ({
   onShareInvoice,
   onNewBillClick,
   onUpdateBillNote,
+  onContinueWork,
   addToast,
 }) => {
   const { t } = useLanguage();
@@ -419,6 +422,17 @@ export const WorkHistorySection: React.FC<WorkHistorySectionProps> = ({
                       {/* Actions */}
                       <td className="py-4 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          {onContinueWork && (
+                            <button
+                              type="button"
+                              onClick={() => onContinueWork(bill)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white dark:text-neutral-950 font-bold text-[11px] transition-all shadow-sm shadow-emerald-500/20 active:scale-95"
+                              title={`Continue tractor timer for ${bill.customerName} (resuming from ${bill.durationFormatted})`}
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>{t.continueWork || 'Continue Work'}</span>
+                            </button>
+                          )}
                           <button
                             onClick={() => onShareInvoice?.(bill)}
                             className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 transition-all border border-emerald-200 dark:border-emerald-500/20 shadow-sm"

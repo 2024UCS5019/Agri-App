@@ -318,6 +318,25 @@ export const billsAPI = {
     }
   },
 
+  async update(id: string, updates: Partial<Bill>): Promise<Bill | null> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/bills/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        updateLocalBill(id, updates);
+        return data.bill;
+      }
+      return updateLocalBill(id, updates);
+    } catch {
+      return updateLocalBill(id, updates);
+    }
+  },
+
   async toggleStatus(id: string, status?: 'Paid' | 'Pending'): Promise<Bill | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/bills/${id}/status`, {
@@ -514,6 +533,15 @@ function updateLocalBillNote(id: string, notes: string): Bill | null {
   target.notes = notes;
   localStorage.setItem('agri_bills', JSON.stringify(current));
   return target;
+}
+
+function updateLocalBill(id: string, updates: Partial<Bill>): Bill | null {
+  const current = getLocalBills();
+  const idx = current.findIndex((b) => b._id === id || b.billId === id || b.id === id);
+  if (idx === -1) return null;
+  current[idx] = { ...current[idx], ...updates };
+  localStorage.setItem('agri_bills', JSON.stringify(current));
+  return current[idx];
 }
 
 function deleteLocalBill(id: string): boolean {

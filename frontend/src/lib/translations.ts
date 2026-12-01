@@ -131,6 +131,7 @@ export const translations = {
     totalCol: 'Total Amount',
     statusCol: 'Settlement Status',
     actionsCol: 'Actions',
+    continueWork: 'Continue Work',
     noRecordsFound: 'No Tractor Records Found',
     noRecordsDesc: 'Start a new tractor work session to generate your first agricultural invoice.',
 
@@ -397,6 +398,7 @@ export const translations = {
     totalCol: 'மொத்த தொகை',
     statusCol: 'பணம் நிலை',
     actionsCol: 'செயல்கள்',
+    continueWork: 'வேலையைத் தொடர்',
     noRecordsFound: 'பதிவுகள் எதுவும் கிடைக்கவில்லை',
     noRecordsDesc: 'முதல் ரசீதை உருவாக்க புதிய உழவு அமர்வை தொடங்குங்கள்.',
 
@@ -663,6 +665,7 @@ export const translations = {
     totalCol: 'మొత్తం మొత్తం',
     statusCol: 'చెల్లింపు స్థితి',
     actionsCol: 'చర్యలు',
+    continueWork: 'పని కొనసాగించు',
     noRecordsFound: 'ఎలాంటి రికార్డులు కనుగొనబడలేదు',
     noRecordsDesc: 'మీ మొదటి వ్యవసాయ బిల్లును రూపొందించడానికి కొత్త పనిని ప్రారంభించండి.',
 
@@ -929,6 +932,7 @@ export const translations = {
     totalCol: 'ಒಟ್ಟು ಮೊತ್ತ',
     statusCol: 'ಪಾವತಿ ಸ್ಥಿತಿ',
     actionsCol: 'ಕ್ರಮಗಳು',
+    continueWork: 'ಕೆಲಸ ಮುಂದುವರಿಸಿ',
     noRecordsFound: 'ಯಾವುದೇ ದಾಖಲೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ',
     noRecordsDesc: 'ನಿಮ್ಮ ಮೊದಲ ಕೃಷಿ ಇನ್ವಾಯ್ಸ್ ರಚಿಸಲು ಹೊಸ ಕೆಲಸವನ್ನು ಪ್ರಾರಂಭಿಸಿ.',
 

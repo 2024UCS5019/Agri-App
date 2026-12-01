@@ -39,6 +39,7 @@ interface NewBillSectionProps {
   initialDriverName?: string;
   onInvoiceCreated?: (bill: Bill) => void;
   onBillCreated?: (bill: Bill) => void;
+  onBillUpdated?: (id: string, bill: Bill) => void;
   onShareInvoice?: (bill: Bill) => void;
   showToast?: (msg: string) => void;
 }
@@ -48,6 +49,7 @@ export function NewBillSection({
   initialDriverName,
   onInvoiceCreated,
   onBillCreated,
+  onBillUpdated,
   showToast,
 }: NewBillSectionProps) {
   const { t } = useLanguage();
@@ -87,6 +89,12 @@ export function NewBillSection({
   const [paymentStatus, setPaymentStatus] = useState<'Paid' | 'Pending'>(existingSession?.paymentStatus || 'Pending');
   const [fleetDrivers, setFleetDrivers] = useState<Driver[]>([]);
   const [formErrors, setFormErrors] = useState<{ name?: string; phone?: string }>({});
+  const [continuedFromBillId, setContinuedFromBillId] = useState<string | undefined>(
+    existingSession?.continuedFromBillId
+  );
+  const [continuedFromBillCode, setContinuedFromBillCode] = useState<string | undefined>(
+    existingSession?.continuedFromBillCode
+  );
 
   // Strict Indian mobile validator (rejects 11 digits, incomplete numbers, or numbers not starting with 6-9)
   const validateIndianMobile = (phone: string): { isValid: boolean; error?: string; cleanDigits: string } => {
@@ -229,12 +237,16 @@ export function NewBillSection({
         if (session.autoSendCustomer !== undefined) setAutoSendCustomer(session.autoSendCustomer);
         setManualHours(session.manualHours || '');
         setManualMins(session.manualMins || '');
+        setContinuedFromBillId(session.continuedFromBillId);
+        setContinuedFromBillCode(session.continuedFromBillCode);
         setTimerSeconds(computeLiveSeconds(session));
         setIsRunning(session.isRunning);
       } else {
         // Session was cleared externally
         setTimerSeconds(0);
         setIsRunning(false);
+        setContinuedFromBillId(undefined);
+        setContinuedFromBillCode(undefined);
       }
     };
 
@@ -326,6 +338,8 @@ export function NewBillSection({
       manualHours,
       manualMins,
       lastUpdated: Date.now(),
+      continuedFromBillId,
+      continuedFromBillCode,
     };
 
     saveActiveSession(newSession);
@@ -455,6 +469,8 @@ export function NewBillSection({
     setManualHours('');
     setManualMins('');
     setFormErrors({});
+    setContinuedFromBillId(undefined);
+    setContinuedFromBillCode(undefined);
     notify('🔄 Timer reset to 00:00:00.');
   };
 
@@ -504,7 +520,7 @@ export function NewBillSection({
 
     const { national10, fullE164, formattedDisplay } = getCleanIndianPhone(customerPhone);
 
-    const billPayload = {
+    const billPayload: Bill = {
       customerName: customerName.trim(),
       customerPhone: fullE164 || customerPhone.trim(),
       driverName: driverName.trim(),
@@ -518,12 +534,16 @@ export function NewBillSection({
       season: season.trim(),
       location: location.trim(),
       notes: fieldNotes.trim() || location.trim(),
-      billId: `#AGRI-${Math.floor(1000 + Math.random() * 9000)}`,
+      billId: continuedFromBillCode || `#AGRI-${Math.floor(1000 + Math.random() * 9000)}`,
       date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(/[\s\-/]?2026/g, '').trim(),
     };
 
-    if (onInvoiceCreated) onInvoiceCreated(billPayload);
-    if (onBillCreated) onBillCreated(billPayload);
+    if (continuedFromBillId && onBillUpdated) {
+      onBillUpdated(continuedFromBillId, billPayload);
+    } else {
+      if (onInvoiceCreated) onInvoiceCreated(billPayload);
+      if (onBillCreated) onBillCreated(billPayload);
+    }
 
     // Auto-dispatch invoice via SMS if not already dispatched upon ending work
     if (autoSendCustomer && national10.length === 10) {
@@ -549,6 +569,8 @@ export function NewBillSection({
     setTimerSeconds(0);
     setManualHours('');
     setManualMins('');
+    setContinuedFromBillId(undefined);
+    setContinuedFromBillCode(undefined);
   };
 
   return (
@@ -569,6 +591,24 @@ export function NewBillSection({
               </span>
             )}
           </div>
+
+          {/* ⚡ Active Continued Work Banner */}
+          {continuedFromBillId && (
+            <div className="mb-5 p-3.5 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3 animate-fadeIn">
+              <div className="flex items-center gap-2.5 text-xs">
+                <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400 fill-current shrink-0" />
+                <div>
+                  <span className="font-bold">
+                    Continuing Work {continuedFromBillCode ? `(${continuedFromBillCode})` : ''} for{' '}
+                    {customerName || 'Customer'}
+                  </span>
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
+                    Timer resumed from previous session duration. Saving will update this customer&apos;s bill with the new total time.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* 🔒 Security Lockout Alert Banner when work timer is running */}
           {isRunning && (!customerName.trim() || !validateIndianMobile(customerPhone).isValid) ? (

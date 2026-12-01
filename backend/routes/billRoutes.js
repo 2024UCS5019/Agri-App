@@ -208,6 +208,81 @@ router.post('/', async (req, res) => {
   }
 });
 
+/* ── PUT /api/bills/:id (Update duration/amount when continuing work) ── */
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      customerName,
+      customerPhone,
+      driverName,
+      workType,
+      variant,
+      durationSecs,
+      durationFormatted,
+      ratePerHour,
+      totalAmount,
+      status,
+      notes,
+      season,
+      location,
+      date
+    } = req.body;
+
+    const dbStatus = getConnectionStatus();
+
+    if (dbStatus.connected) {
+      const bill = (await Bill.findById(id).catch(() => null)) || (await Bill.findOne({ billId: id }));
+      if (!bill) {
+        return res.status(404).json({ success: false, message: 'Bill record not found.' });
+      }
+
+      if (customerName !== undefined) bill.customerName = customerName.trim();
+      if (customerPhone !== undefined) bill.customerPhone = customerPhone.trim();
+      if (driverName !== undefined) bill.driverName = driverName.trim();
+      if (workType !== undefined) bill.workType = workType.trim();
+      if (variant !== undefined) bill.variant = variant;
+      if (durationSecs !== undefined) bill.durationSecs = Number(durationSecs) || bill.durationSecs;
+      if (durationFormatted !== undefined) bill.durationFormatted = durationFormatted;
+      if (ratePerHour !== undefined) bill.ratePerHour = Number(ratePerHour) || bill.ratePerHour;
+      if (totalAmount !== undefined) bill.totalAmount = Number(totalAmount) || bill.totalAmount;
+      if (status !== undefined) bill.status = status === 'Paid' ? 'Paid' : 'Pending';
+      if (notes !== undefined) bill.notes = notes;
+      if (season !== undefined) bill.season = season;
+      if (location !== undefined) bill.location = location;
+      if (date !== undefined) bill.date = date;
+
+      await bill.save();
+      return res.json({ success: true, message: 'Invoice updated with continued work time!', bill });
+    }
+
+    // In-memory fallback
+    const bill = inMemoryBills.find(b => b._id === id || b.billId === id);
+    if (!bill) {
+      return res.status(404).json({ success: false, message: 'Bill record not found.' });
+    }
+    if (customerName !== undefined) bill.customerName = customerName.trim();
+    if (customerPhone !== undefined) bill.customerPhone = customerPhone.trim();
+    if (driverName !== undefined) bill.driverName = driverName.trim();
+    if (workType !== undefined) bill.workType = workType.trim();
+    if (variant !== undefined) bill.variant = variant;
+    if (durationSecs !== undefined) bill.durationSecs = Number(durationSecs) || bill.durationSecs;
+    if (durationFormatted !== undefined) bill.durationFormatted = durationFormatted;
+    if (ratePerHour !== undefined) bill.ratePerHour = Number(ratePerHour) || bill.ratePerHour;
+    if (totalAmount !== undefined) bill.totalAmount = Number(totalAmount) || bill.totalAmount;
+    if (status !== undefined) bill.status = status === 'Paid' ? 'Paid' : 'Pending';
+    if (notes !== undefined) bill.notes = notes;
+    if (season !== undefined) bill.season = season;
+    if (location !== undefined) bill.location = location;
+    if (date !== undefined) bill.date = date;
+
+    return res.json({ success: true, message: 'Invoice updated with continued work time!', bill });
+  } catch (err) {
+    console.error('Update bill error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update bill.' });
+  }
+});
+
 /* ── PATCH /api/bills/:id/status ── */
 router.patch('/:id/status', async (req, res) => {
   try {

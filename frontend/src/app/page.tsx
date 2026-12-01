@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import {
   getActiveSession,
+  saveActiveSession,
   computeLiveSeconds,
   formatDigitalTime,
   calculateSessionAmount,
@@ -447,6 +448,95 @@ export default function Home() {
       addToast('📝 Reminder note saved!', 'success');
     }
   };
+
+  // Handle Updating Existing Bill after Continuing Work
+  const handleBillUpdated = async (id: string, updatedPayload: Bill) => {
+    try {
+      const updated = await billsAPI.update(id, updatedPayload);
+      const finalBill = updated || { ...updatedPayload, _id: id };
+      setBills((prev) =>
+        prev.map((b) =>
+          b.id === id || b._id === id || b.billId === id ? { ...b, ...finalBill } : b
+        )
+      );
+      const updatedStats = await billsAPI.getStats();
+      setStats(updatedStats);
+      addToast(`✅ Invoice ${finalBill.billId || ''} updated with continued work time!`, 'success');
+    } catch {
+      setBills((prev) =>
+        prev.map((b) =>
+          b.id === id || b._id === id || b.billId === id ? { ...b, ...updatedPayload } : b
+        )
+      );
+      addToast(`✅ Invoice updated with continued work time!`, 'success');
+    }
+  };
+
+  // Handle Continue to Work from Work History row
+  const handleContinueWork = useCallback(
+    (bill: Bill) => {
+      const current = getActiveSession();
+      if (
+        current &&
+        current.isRunning &&
+        current.customerName &&
+        current.customerName.trim().toLowerCase() !== (bill.customerName || '').trim().toLowerCase()
+      ) {
+        const confirmed = confirm(
+          `A tractor timer is already running for ${current.customerName}. Switch and continue work for ${bill.customerName}?`
+        );
+        if (!confirmed) return;
+      }
+
+      let prevSecs = Number(bill.durationSecs) || 0;
+      if (prevSecs <= 0 && bill.durationFormatted) {
+        const hMatch = bill.durationFormatted.match(/(\d+)\s*h/i);
+        const mMatch = bill.durationFormatted.match(/(\d+)\s*m/i);
+        const hrs = hMatch ? parseInt(hMatch[1], 10) : 0;
+        const mins = mMatch ? parseInt(mMatch[1], 10) : 0;
+        prevSecs = hrs * 3600 + mins * 60;
+      }
+
+      const rawWork = bill.workType || 'Rotavator';
+      const isSpring = rawWork.toLowerCase().includes('spring');
+      const selectedWork = isSpring ? 'Spring Cultivator' : rawWork;
+      const tineSource = `${rawWork} ${bill.variant || ''}`;
+      const tineMatch = tineSource.match(/\b(5|9|13)\b/);
+      const selectedTines = tineMatch ? tineMatch[1] : '9';
+
+      const continuedSession: ActiveTractorSession = {
+        isRunning: true,
+        startTimestamp: Date.now(),
+        accumulatedSeconds: prevSecs,
+        customerName: bill.customerName || '',
+        customerPhone: bill.customerPhone || '',
+        selectedWork,
+        selectedTines,
+        hourlyRate: Number(bill.ratePerHour) || 900,
+        season: bill.season || 'Samba (Main Season)',
+        location: bill.location || '',
+        driverName: bill.driverName || user.name || 'Operator',
+        fieldNotes: bill.notes || '',
+        paymentStatus: bill.status === 'Paid' ? 'Paid' : 'Pending',
+        autoSendCustomer: true,
+        manualHours: '',
+        manualMins: '',
+        lastUpdated: Date.now(),
+        continuedFromBillId: bill._id || bill.id || bill.billId,
+        continuedFromBillCode: bill.billId,
+      };
+
+      saveActiveSession(continuedSession);
+      setActiveSession(continuedSession);
+      setLiveSessionSeconds(prevSecs);
+      handleTabChange('billing');
+      addToast(
+        `▶ Timer running! Continuing work for ${bill.customerName} from ${bill.durationFormatted || formatDigitalTime(prevSecs)}.`,
+        'success'
+      );
+    },
+    [addToast, handleTabChange, user.name]
+  );
 
   // Handle Profile Update
   const handleUpdateProfile = async (updated: Partial<User>) => {
@@ -953,6 +1043,7 @@ export default function Home() {
               currentUser={user}
               initialDriverName={prefilledDriver}
               onBillCreated={handleBillCreated}
+              onBillUpdated={handleBillUpdated}
               onShareInvoice={(bill) => setShareInvoice(bill)}
               showToast={(msg) => addToast(msg, 'info')}
             />
@@ -986,6 +1077,7 @@ export default function Home() {
               onShareInvoice={(bill) => setShareInvoice(bill)}
               onNewBillClick={() => handleTabChange('billing')}
               onUpdateBillNote={handleUpdateBillNote}
+              onContinueWork={handleContinueWork}
               addToast={addToast}
             />
           )}
