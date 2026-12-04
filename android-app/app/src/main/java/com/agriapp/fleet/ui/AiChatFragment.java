@@ -1,8 +1,6 @@
 package com.agriapp.fleet.ui;
 
-import android.Manifest;
 import android.app.AlertDialog;
-import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -24,7 +22,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -73,12 +70,6 @@ public class AiChatFragment extends Fragment {
                 }
             });
 
-    private final ActivityResultLauncher<String> cameraPermLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted) launchCamera();
-                else Toast.makeText(requireContext(), "Camera permission required", Toast.LENGTH_SHORT).show();
-            });
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -111,13 +102,7 @@ public class AiChatFragment extends Fragment {
         ImageButton btnFile = view.findViewById(R.id.btnAttachFile);
         ImageButton btnCamera = view.findViewById(R.id.btnTakePhoto);
         btnFile.setOnClickListener(v -> pickFileLauncher.launch("*/*"));
-        btnCamera.setOnClickListener(v -> {
-            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                launchCamera();
-            } else {
-                cameraPermLauncher.launch(Manifest.permission.CAMERA);
-            }
-        });
+        btnCamera.setOnClickListener(v -> launchCamera());
         view.findViewById(R.id.btnRemoveAttach).setOnClickListener(v -> clearAttachment());
         btnSend.setOnClickListener(v -> sendQuestion(etInput.getText().toString().trim()));
 
