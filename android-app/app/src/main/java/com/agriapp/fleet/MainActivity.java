@@ -106,6 +106,12 @@ public class MainActivity extends AppCompatActivity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
 
+        // Remove WebView "; wv" token so Google Sign-In & web auth work cleanly inside Android WebView
+        String defaultUa = settings.getUserAgentString();
+        if (defaultUa != null) {
+            settings.setUserAgentString(defaultUa.replace("; wv", ""));
+        }
+
         // Offline and caching capabilities
         if (isNetworkAvailable()) {
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -391,17 +397,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void setupSwipeRefresh() {
         swipeRefreshLayout.setColorSchemeResources(R.color.brand_green, R.color.brand_green_dark);
-        // Prevent accidental page reload while scrolling inner views like AI Chat or Work History
-        swipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> webView.getScrollY() > 0);
-        swipeRefreshLayout.setDistanceToTriggerSync(320);
-        swipeRefreshLayout.setOnRefreshListener(() -> {
-            if (isNetworkAvailable()) {
-                webView.reload();
-            } else {
-                swipeRefreshLayout.setRefreshing(false);
-                Toast.makeText(this, "No internet connection", Toast.LENGTH_SHORT).show();
-            }
-        });
+        // Disable outer pull-to-refresh because Next.js scrolls inside inner <main>, preventing accidental reloads while scrolling AI Chat or Work History
+        swipeRefreshLayout.setEnabled(false);
     }
 
     private void setupBackNavigation() {
@@ -419,13 +416,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadApp() {
-        if (isNetworkAvailable()) {
-            errorLayout.setVisibility(View.GONE);
-            webView.setVisibility(View.VISIBLE);
-            webView.loadUrl(WEB_APP_URL);
-        } else {
-            showError();
-        }
+        errorLayout.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+        webView.getSettings().setCacheMode(
+                isNetworkAvailable() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
+        );
+        webView.loadUrl(WEB_APP_URL);
     }
 
     private void showError() {
@@ -460,22 +456,19 @@ public class MainActivity extends AppCompatActivity {
             if (filePathCallback == null) return;
             Uri[] results = null;
             if (resultCode == RESULT_OK) {
-                if (data == null || data.getDataString() == null) {
+                if (data == null || (data.getDataString() == null && data.getClipData() == null)) {
                     // Photo came from Camera capture URI
                     if (cameraImageUri != null) {
                         results = new Uri[]{cameraImageUri};
                     }
-                } else {
-                    String dataString = data.getDataString();
-                    if (dataString != null) {
-                        results = new Uri[]{Uri.parse(dataString)};
-                    } else if (data.getClipData() != null) {
-                        int count = data.getClipData().getItemCount();
-                        results = new Uri[count];
-                        for (int i = 0; i < count; i++) {
-                            results[i] = data.getClipData().getItemAt(i).getUri();
-                        }
+                } else if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
                     }
+                } else if (data.getDataString() != null) {
+                    results = new Uri[]{Uri.parse(data.getDataString())};
                 }
             }
             filePathCallback.onReceiveValue(results);
