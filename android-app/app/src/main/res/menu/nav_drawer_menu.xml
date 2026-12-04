@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_new_bill"
+            android:title="New Bill &amp; Timer" />
+        <item
+            android:id="@+id/nav_manual_bill"
+            android:title="Manual Bill" />
+        <item
+            android:id="@+id/nav_work_history"
+            android:title="Work History" />
+        <item
+            android:id="@+id/nav_analytics"
+            android:title="Analytics &amp; Charts" />
+        <item
+            android:id="@+id/nav_manage_drivers"
+            android:title="Manage Drivers" />
+        <item
+            android:id="@+id/nav_ai_chat"
+            android:title="AI Chat" />
+        <item
+            android:id="@+id/nav_settings"
+            android:title="Profile &amp; Settings" />
+    </group>
+</menu>

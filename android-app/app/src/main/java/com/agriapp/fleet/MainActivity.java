@@ -1,479 +1,289 @@
 package com.agriapp.fleet;
 
-import android.Manifest;
-import android.annotation.SuppressLint;
-import android.app.DownloadManager;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.MediaStore;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.MenuItem;
 import android.view.View;
-import android.webkit.CookieManager;
-import android.webkit.PermissionRequest;
-import android.webkit.URLUtil;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.FileProvider;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.fragment.app.Fragment;
 
-import java.io.File;
-import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
+import com.agriapp.fleet.data.AgriCloudSync;
+import com.agriapp.fleet.data.SessionPrefs;
+import com.agriapp.fleet.model.Models;
+import com.agriapp.fleet.ui.AiChatFragment;
+import com.agriapp.fleet.ui.AnalyticsFragment;
+import com.agriapp.fleet.ui.DriversFragment;
+import com.agriapp.fleet.ui.LoginActivity;
+import com.agriapp.fleet.ui.ManualBillFragment;
+import com.agriapp.fleet.ui.NewBillFragment;
+import com.agriapp.fleet.ui.SettingsFragment;
+import com.agriapp.fleet.ui.WorkHistoryFragment;
+import com.agriapp.fleet.util.FormatUtils;
+import com.google.android.material.navigation.NavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
-    // Production Live Web App URL (Vercel deployment)
-    public static final String WEB_APP_URL = "https://agri-app-ds2j.vercel.app";
-    public static final String LOCAL_FALLBACK_URL = "http://10.0.2.2:3000"; // Android emulator localhost
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
+    private TextView tvTopTitle, tvSyncBadge, tvHudTitle, tvHudSubtitle;
+    private LinearLayout hudBanner;
 
-    private WebView webView;
-    private SwipeRefreshLayout swipeRefreshLayout;
-    private ProgressBar progressBar;
-    private LinearLayout errorLayout;
-    private Button retryButton;
+    private SessionPrefs prefs;
+    private Models.User currentUser;
+    private int currentNavId = R.id.nav_new_bill;
 
-    private ValueCallback<Uri[]> filePathCallback;
-    private Uri cameraImageUri;
-    private PermissionRequest pendingWebPermissionRequest;
+    private final Handler hudHandler = new Handler(Looper.getMainLooper());
+    private final Runnable hudTicker = new Runnable() {
+        @Override
+        public void run() {
+            refreshTimerHud();
+            hudHandler.postDelayed(this, 1000L);
+        }
+    };
 
-    private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
-    private static final int PERMISSION_REQUEST_CODE = 1002;
-
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        prefs = new SessionPrefs(this);
+        AppCompatDelegate.setDefaultNightMode(
+                prefs.isDarkMode() ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
+        );
         super.onCreate(savedInstanceState);
+
+        currentUser = prefs.getUser();
+        if (currentUser == null || currentUser.email == null || currentUser.email.trim().isEmpty()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_main);
 
-        // Customize Status Bar color to match Agri-App Brand Green (#1fa85a)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(getResources().getColor(R.color.brand_green));
         }
 
-        webView = findViewById(R.id.webView);
-        swipeRefreshLayout = findViewById(R.id.swipeRefresh);
-        progressBar = findViewById(R.id.progressBar);
-        errorLayout = findViewById(R.id.errorLayout);
-        retryButton = findViewById(R.id.retryButton);
+        drawerLayout = findViewById(R.id.drawerLayout);
+        navigationView = findViewById(R.id.navigationView);
+        tvTopTitle = findViewById(R.id.tvTopTitle);
+        tvSyncBadge = findViewById(R.id.tvSyncBadge);
+        hudBanner = findViewById(R.id.hudBanner);
+        tvHudTitle = findViewById(R.id.tvHudTitle);
+        tvHudSubtitle = findViewById(R.id.tvHudSubtitle);
 
-        setupWebView();
-        setupSwipeRefresh();
+        ImageButton btnOpenDrawer = findViewById(R.id.btnOpenDrawer);
+        btnOpenDrawer.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+
+        Button btnHudOpenBill = findViewById(R.id.btnHudOpenBill);
+        btnHudOpenBill.setOnClickListener(v -> selectNavItem(R.id.nav_new_bill));
+
+        tvSyncBadge.setOnClickListener(v -> triggerCloudSync(true));
+
+        setupDrawerHeaderAndPermissions();
+        setupNavigationMenu();
         setupBackNavigation();
 
-        retryButton.setOnClickListener(v -> loadApp());
-
-        loadApp();
-    }
-
-    private void setupWebView() {
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-
-        // Remove WebView "; wv" token so Google Sign-In & web auth work cleanly inside Android WebView
-        String defaultUa = settings.getUserAgentString();
-        if (defaultUa != null) {
-            settings.setUserAgentString(defaultUa.replace("; wv", ""));
+        if (savedInstanceState == null) {
+            selectNavItem(R.id.nav_new_bill);
         }
 
-        // Offline and caching capabilities
-        if (isNetworkAvailable()) {
-            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        } else {
-            settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
-        }
-
-        // Enable cookies
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptCookie(true);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            cookieManager.setAcceptThirdPartyCookies(webView, true);
-        }
-
-        // Download handling (for PDF invoices, CSV exports, records)
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-            try {
-                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                request.setMimeType(mimetype);
-                String cookies = CookieManager.getInstance().getCookie(url);
-                request.addRequestHeader("cookie", cookies);
-                request.addRequestHeader("User-Agent", userAgent);
-                request.setDescription("Downloading Tractor Invoice from Agri-App...");
-                String filename = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                request.setTitle(filename);
-                request.allowScanningByMediaScanner();
-                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
-                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm != null) {
-                    dm.enqueue(request);
-                    Toast.makeText(MainActivity.this, "Downloading " + filename + "...", Toast.LENGTH_SHORT).show();
-                }
-            } catch (Exception e) {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                startActivity(intent);
-            }
-        });
-
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String url = request.getUrl().toString();
-                return handleCustomUrlIntents(url);
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return handleCustomUrlIntents(url);
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                super.onPageStarted(view, url, favicon);
-                progressBar.setVisibility(View.VISIBLE);
-                errorLayout.setVisibility(View.GONE);
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                super.onPageFinished(view, url);
-                progressBar.setVisibility(View.GONE);
-                swipeRefreshLayout.setRefreshing(false);
-            }
-
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                super.onReceivedError(view, request, error);
-                if (request.isForMainFrame()) {
-                    showError();
-                }
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progressBar.setProgress(newProgress);
-                if (newProgress == 100) {
-                    progressBar.setVisibility(View.GONE);
-                } else {
-                    progressBar.setVisibility(View.VISIBLE);
-                }
-            }
-
-            // Grant WebRTC Camera & Microphone permissions requested by AI Chat (Live Camera & Voice Mic)
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    List<String> neededAndroidPerms = new ArrayList<>();
-                    for (String res : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) &&
-                                ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
-                                        != PackageManager.PERMISSION_GRANTED) {
-                            neededAndroidPerms.add(Manifest.permission.RECORD_AUDIO);
-                        }
-                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) &&
-                                ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
-                                        != PackageManager.PERMISSION_GRANTED) {
-                            neededAndroidPerms.add(Manifest.permission.CAMERA);
-                        }
-                    }
-
-                    if (!neededAndroidPerms.isEmpty()) {
-                        pendingWebPermissionRequest = request;
-                        ActivityCompat.requestPermissions(
-                                MainActivity.this,
-                                neededAndroidPerms.toArray(new String[0]),
-                                PERMISSION_REQUEST_CODE
-                        );
-                    } else {
-                        request.grant(request.getResources());
-                    }
-                });
-            }
-
-            // File Chooser + Camera Photo Capture for AI Chat (Take Photo, Upload Photo, Upload File)
-            @Override
-            public boolean onShowFileChooser(
-                    WebView webView,
-                    ValueCallback<Uri[]> filePathCallback,
-                    FileChooserParams fileChooserParams
-            ) {
-                if (MainActivity.this.filePathCallback != null) {
-                    MainActivity.this.filePathCallback.onReceiveValue(null);
-                }
-                MainActivity.this.filePathCallback = filePathCallback;
-                cameraImageUri = null;
-
-                // Prepare Camera capture intent if image or capture requested
-                Intent takePictureIntent = null;
-                boolean wantsImageOrAny = true;
-                String[] acceptTypes = fileChooserParams.getAcceptTypes();
-                if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
-                    wantsImageOrAny = false;
-                    for (String t : acceptTypes) {
-                        if (t != null && (t.contains("image") || t.equals("*/*"))) {
-                            wantsImageOrAny = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (wantsImageOrAny &&
-                        ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
-                                == PackageManager.PERMISSION_GRANTED) {
-                    takePictureIntent = createCameraCaptureIntent();
-                } else if (fileChooserParams.isCaptureEnabled() &&
-                        ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
-                                != PackageManager.PERMISSION_GRANTED) {
-                    ActivityCompat.requestPermissions(
-                            MainActivity.this,
-                            new String[]{Manifest.permission.CAMERA},
-                            PERMISSION_REQUEST_CODE
-                    );
-                }
-
-                // If capture="environment" was explicitly requested and camera intent is ready, launch Camera directly
-                if (fileChooserParams.isCaptureEnabled() && takePictureIntent != null) {
-                    try {
-                        startActivityForResult(takePictureIntent, FILE_CHOOSER_REQUEST_CODE);
-                        return true;
-                    } catch (Exception e) {
-                        // Fall through to standard file chooser
-                    }
-                }
-
-                Intent contentSelectionIntent = fileChooserParams.createIntent();
-                Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
-                chooserIntent.putExtra(Intent.EXTRA_INTENT, contentSelectionIntent);
-                chooserIntent.putExtra(Intent.EXTRA_TITLE, "Choose Photo or File");
-
-                if (takePictureIntent != null) {
-                    chooserIntent.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{takePictureIntent});
-                }
-
-                try {
-                    startActivityForResult(chooserIntent, FILE_CHOOSER_REQUEST_CODE);
-                } catch (Exception e) {
-                    MainActivity.this.filePathCallback = null;
-                    cameraImageUri = null;
-                    return false;
-                }
-                return true;
-            }
-        });
-    }
-
-    private Intent createCameraCaptureIntent() {
-        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (takePictureIntent.resolveActivity(getPackageManager()) != null) {
-            File photoFile = null;
-            try {
-                String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-                File storageDir = getCacheDir();
-                photoFile = File.createTempFile("AGRI_" + timeStamp + "_", ".jpg", storageDir);
-            } catch (IOException ex) {
-                photoFile = null;
-            }
-
-            if (photoFile != null) {
-                cameraImageUri = FileProvider.getUriForFile(
-                        this,
-                        getPackageName() + ".fileprovider",
-                        photoFile
-                );
-                takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraImageUri);
-                takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                return takePictureIntent;
-            }
-        }
-        return null;
+        triggerCloudSync(false);
     }
 
     @Override
-    public void onRequestPermissionsResult(
-            int requestCode,
-            @NonNull String[] permissions,
-            @NonNull int[] grantResults
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_REQUEST_CODE && pendingWebPermissionRequest != null) {
-            boolean allGranted = grantResults.length > 0;
-            for (int r : grantResults) {
-                if (r != PackageManager.PERMISSION_GRANTED) {
-                    allGranted = false;
-                    break;
-                }
-            }
-            if (allGranted) {
-                pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
-            } else {
-                pendingWebPermissionRequest.deny();
-            }
-            pendingWebPermissionRequest = null;
+    protected void onResume() {
+        super.onResume();
+        hudHandler.removeCallbacks(hudTicker);
+        hudHandler.post(hudTicker);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        hudHandler.removeCallbacks(hudTicker);
+    }
+
+    private void setupDrawerHeaderAndPermissions() {
+        View header = navigationView.getHeaderView(0);
+        if (header != null && currentUser != null) {
+            TextView tvName = header.findViewById(R.id.navHeaderName);
+            TextView tvRole = header.findViewById(R.id.navHeaderRole);
+            tvName.setText(currentUser.name != null && !currentUser.name.isEmpty() ? currentUser.name : "Operator");
+            tvRole.setText(currentUser.isOwner() ? "Tractor Owner • Offline + Sync" : "Tractor Driver • Offline + Sync");
+        }
+
+        // Provisioned drivers & drivers can NEVER see Manage Drivers
+        MenuItem driversItem = navigationView.getMenu().findItem(R.id.nav_manage_drivers);
+        if (driversItem != null) {
+            driversItem.setVisible(currentUser != null && currentUser.isOwner());
+        }
+    }
+
+    private void setupNavigationMenu() {
+        navigationView.setNavigationItemSelectedListener(item -> {
+            drawerLayout.closeDrawer(GravityCompat.START);
+            selectNavItem(item.getItemId());
+            return true;
+        });
+    }
+
+    public void selectNavItem(int navId) {
+        currentNavId = navId;
+        navigationView.setCheckedItem(navId);
+
+        Fragment fragment;
+        String title;
+        if (navId == R.id.nav_manual_bill) {
+            fragment = new ManualBillFragment();
+            title = "Manual Bill";
+        } else if (navId == R.id.nav_work_history) {
+            fragment = new WorkHistoryFragment();
+            title = "Work History";
+        } else if (navId == R.id.nav_analytics) {
+            fragment = new AnalyticsFragment();
+            title = "Analytics & Summary";
+        } else if (navId == R.id.nav_manage_drivers && currentUser != null && currentUser.isOwner()) {
+            fragment = new DriversFragment();
+            title = "Manage Drivers";
+        } else if (navId == R.id.nav_ai_chat) {
+            fragment = new AiChatFragment();
+            title = "AI Chat Advisor";
+        } else if (navId == R.id.nav_settings) {
+            fragment = new SettingsFragment();
+            title = "Profile & Settings";
+        } else {
+            currentNavId = R.id.nav_new_bill;
+            fragment = new NewBillFragment();
+            title = "New Bill & Timer";
+        }
+
+        tvTopTitle.setText("🚜 " + title);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.fragmentContainer, fragment)
+                .commit();
+        refreshTimerHud();
+    }
+
+    public void refreshTimerHud() {
+        Models.SessionTimerState s = prefs.getTimerState();
+        if (s != null && (s.isRunning || s.computeLiveCurrentSeconds() > 0) && currentNavId != R.id.nav_new_bill) {
+            long currSecs = s.computeLiveCurrentSeconds();
+            long combinedSecs = s.previousDurationSecs + currSecs;
+            int currAmt = FormatUtils.calculateAmount(currSecs, s.hourlyRate);
+            int combinedAmt = s.previousAmount + currAmt;
+            tvHudTitle.setText(s.isRunning
+                    ? "LIVE: " + s.selectedWork + " • " + s.customerName
+                    : "PAUSED: " + s.selectedWork + " • " + s.customerName);
+            tvHudSubtitle.setText(FormatUtils.formatDigitalTime(combinedSecs) + " • " + FormatUtils.formatCurrency(combinedAmt));
+            hudBanner.setVisibility(View.VISIBLE);
+        } else {
+            hudBanner.setVisibility(View.GONE);
         }
     }
 
     /**
-     * Intercepts Native Phone, WhatsApp, and SMS links for seamless Android integration
+     * Loads a previous bill into New Bill with manual Start Work and Previous + Current = Total tracking.
      */
-    private boolean handleCustomUrlIntents(String url) {
-        if (url == null) return false;
-
-        // Native Phone Call Link (tel:)
-        if (url.startsWith("tel:")) {
-            Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse(url));
-            startActivity(intent);
-            return true;
+    public void continueWorkOnBill(Models.Bill bill) {
+        if (bill == null) return;
+        Models.SessionTimerState existing = prefs.getTimerState();
+        if (existing != null && existing.isRunning && existing.customerName != null
+                && !existing.customerName.equalsIgnoreCase(bill.customerName)) {
+            Toast.makeText(this, "Paused previous running session and loaded " + bill.customerName, Toast.LENGTH_SHORT).show();
         }
 
-        // Native SMS Dispatch Link (sms:)
-        if (url.startsWith("sms:")) {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            startActivity(intent);
-            return true;
+        Models.SessionTimerState next = new Models.SessionTimerState();
+        next.isRunning = false; // Manual start required as requested
+        next.startTimestampMs = 0;
+        next.accumulatedSeconds = 0; // Current work starts at 00:00:00
+        next.previousDurationSecs = bill.durationSecs;
+        next.previousAmount = bill.totalAmount;
+        next.previousDurationFormatted = (bill.durationFormatted != null && !bill.durationFormatted.isEmpty())
+                ? bill.durationFormatted
+                : FormatUtils.formatBillDuration(bill.durationSecs);
+        next.continuedFromBillId = bill.effectiveId();
+        next.continuedFromBillCode = bill.billId;
+        next.customerName = bill.customerName;
+        next.customerPhone = bill.customerPhone;
+        String rawWork = bill.workType != null ? bill.workType : "Rotavator";
+        if (rawWork.toLowerCase().contains("spring")) {
+            next.selectedWork = "Spring Cultivator";
+            if (rawWork.contains("5")) next.selectedTines = "5";
+            else if (rawWork.contains("13")) next.selectedTines = "13";
+            else next.selectedTines = "9";
+        } else {
+            next.selectedWork = rawWork;
         }
+        next.hourlyRate = bill.ratePerHour > 0 ? bill.ratePerHour : 900;
+        next.season = (bill.season != null && !bill.season.isEmpty()) ? bill.season : "Samba (Main Season)";
+        next.location = bill.location != null ? bill.location : "";
+        next.driverName = (bill.driverName != null && !bill.driverName.isEmpty()) ? bill.driverName : currentUser.name;
+        next.fieldNotes = bill.notes != null ? bill.notes : "";
+        next.paymentStatus = "Paid".equalsIgnoreCase(bill.status) ? "Paid" : "Pending";
+        next.autoSms = true;
 
-        // Native WhatsApp Direct Share Link
-        if (url.startsWith("whatsapp:") || url.contains("api.whatsapp.com") || url.contains("wa.me")) {
-            try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                intent.setPackage("com.whatsapp");
-                startActivity(intent);
-                return true;
-            } catch (Exception e) {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                startActivity(intent);
-                return true;
-            }
-        }
-
-        // Native Mail Dispatch (mailto:)
-        if (url.startsWith("mailto:")) {
-            Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse(url));
-            startActivity(intent);
-            return true;
-        }
-
-        // Allow all other web app URLs inside the webview
-        return false;
+        prefs.saveTimerState(next);
+        Toast.makeText(this, "Loaded Previous (" + next.previousDurationFormatted + " • "
+                + FormatUtils.formatCurrency(next.previousAmount) + "). Press Start Work when ready!", Toast.LENGTH_LONG).show();
+        selectNavItem(R.id.nav_new_bill);
     }
 
-    private void setupSwipeRefresh() {
-        swipeRefreshLayout.setColorSchemeResources(R.color.brand_green, R.color.brand_green_dark);
-        // Disable outer pull-to-refresh because Next.js scrolls inside inner <main>, preventing accidental reloads while scrolling AI Chat or Work History
-        swipeRefreshLayout.setEnabled(false);
+    public void triggerCloudSync(boolean showToast) {
+        tvSyncBadge.setText("Syncing...");
+        AgriCloudSync.syncAll(this, currentUser, (onlineSynced, msg) -> {
+            tvSyncBadge.setText(onlineSynced ? "Cloud Synced" : "Offline Mode");
+            if (showToast) {
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+            }
+            // Refresh current fragment if it supports reloading
+            Fragment f = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+            if (f instanceof WorkHistoryFragment) ((WorkHistoryFragment) f).reload();
+            else if (f instanceof AnalyticsFragment) ((AnalyticsFragment) f).reload();
+            else if (f instanceof DriversFragment) ((DriversFragment) f).reload();
+        });
+    }
+
+    public Models.User getCurrentUser() {
+        return currentUser;
+    }
+
+    public void reloadUserAndHeader() {
+        currentUser = prefs.getUser();
+        setupDrawerHeaderAndPermissions();
+    }
+
+    public void logoutAndReturnToLogin() {
+        prefs.logout();
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
     }
 
     private void setupBackNavigation() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack();
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else if (currentNavId != R.id.nav_new_bill) {
+                    selectNavItem(R.id.nav_new_bill);
                 } else {
                     setEnabled(false);
                     MainActivity.super.onBackPressed();
                 }
             }
         });
-    }
-
-    private void loadApp() {
-        errorLayout.setVisibility(View.GONE);
-        webView.setVisibility(View.VISIBLE);
-        webView.getSettings().setCacheMode(
-                isNetworkAvailable() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
-        );
-        webView.loadUrl(WEB_APP_URL);
-    }
-
-    private void showError() {
-        progressBar.setVisibility(View.GONE);
-        swipeRefreshLayout.setRefreshing(false);
-        webView.setVisibility(View.GONE);
-        errorLayout.setVisibility(View.VISIBLE);
-    }
-
-    private boolean isNetworkAvailable() {
-        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                android.net.Network network = cm.getActiveNetwork();
-                if (network == null) return false;
-                NetworkCapabilities actNw = cm.getNetworkCapabilities(network);
-                return actNw != null && (actNw.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        actNw.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                        actNw.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
-            } else {
-                android.net.NetworkInfo netInfo = cm.getActiveNetworkInfo();
-                return netInfo != null && netInfo.isConnected();
-            }
-        }
-        return false;
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
-            if (filePathCallback == null) return;
-            Uri[] results = null;
-            if (resultCode == RESULT_OK) {
-                if (data == null || (data.getDataString() == null && data.getClipData() == null)) {
-                    // Photo came from Camera capture URI
-                    if (cameraImageUri != null) {
-                        results = new Uri[]{cameraImageUri};
-                    }
-                } else if (data.getClipData() != null) {
-                    int count = data.getClipData().getItemCount();
-                    results = new Uri[count];
-                    for (int i = 0; i < count; i++) {
-                        results[i] = data.getClipData().getItemAt(i).getUri();
-                    }
-                } else if (data.getDataString() != null) {
-                    results = new Uri[]{Uri.parse(data.getDataString())};
-                }
-            }
-            filePathCallback.onReceiveValue(results);
-            filePathCallback = null;
-            cameraImageUri = null;
-        }
     }
 }

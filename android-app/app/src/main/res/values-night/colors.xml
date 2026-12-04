@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_green">#1fa85a</color>
+    <color name="brand_green_dark">#15803d</color>
+    <color name="brand_green_soft">#133322</color>
+    <color name="brand_dark_bg">#080c14</color>
+    <color name="surface_light">#080c14</color>
+    <color name="card_light">#0f172a</color>
+    <color name="card_border">#1e293b</color>
+    <color name="text_primary">#f8fafc</color>
+    <color name="text_secondary">#94a3b8</color>
+    <color name="amber_accent">#fbbf24</color>
+    <color name="amber_soft">#2e2208</color>
+    <color name="rose_accent">#fb7185</color>
+    <color name="white">#FFFFFF</color>
+</resources>
