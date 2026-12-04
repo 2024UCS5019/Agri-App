@@ -406,6 +406,20 @@ export const billsAPI = {
 };
 
 // ── LocalStorage Helpers ──
+const DEMO_BILL_SIGNATURES = new Set([
+  'b1|#INV-89101|Ramesh Kumar',
+  'b2|#INV-89102|Murugan G',
+  'b3|#INV-89103|Senthil Farm',
+  'b4|#INV-89104|Kavitha S',
+]);
+
+const DEMO_DRIVER_SIGNATURES = new Set([
+  'drv_101|Karthik Raja',
+  'drv_102|Suresh Selvan',
+  'drv_103|Murugan P',
+  'drv_104|Rajendran K',
+]);
+
 function getLocalBills(): Bill[] {
   if (typeof window === 'undefined') return [];
   const raw = localStorage.getItem('agri_bills');
@@ -414,6 +428,16 @@ function getLocalBills(): Bill[] {
       let parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         let changed = false;
+        if (!localStorage.getItem('agri_seed_bills_purged_v1')) {
+          const cleaned = parsed.filter(
+            (b: Bill) => !DEMO_BILL_SIGNATURES.has(`${b._id || ''}|${b.billId || ''}|${b.customerName || ''}`)
+          );
+          if (cleaned.length !== parsed.length) {
+            parsed = cleaned;
+            changed = true;
+          }
+          localStorage.setItem('agri_seed_bills_purged_v1', '1');
+        }
         parsed = parsed.map((bill: Bill) => {
           const updated = { ...bill };
           if (typeof updated.date === 'string' && updated.date.includes('2026')) {
@@ -432,78 +456,11 @@ function getLocalBills(): Bill[] {
         return parsed;
       }
     } catch {
-      // Fallback to default
+      // Fallback to empty
     }
   }
 
-  const defaultBills: Bill[] = [
-    {
-      _id: 'b1',
-      billId: '#INV-89101',
-      customerName: 'Ramesh Kumar',
-      customerPhone: '+91 94433 11223',
-      driverName: 'Karthik Raja',
-      workType: 'Rotavator',
-      variant: '',
-      durationSecs: 7800,
-      durationFormatted: '2h 10m',
-      ratePerHour: 900,
-      totalAmount: 1950,
-      status: 'Paid',
-      notes: 'South Acre Paddy field ploughed',
-      date: '28 Oct',
-    },
-    {
-      _id: 'b2',
-      billId: '#INV-89102',
-      customerName: 'Murugan G',
-      customerPhone: '+91 98421 55678',
-      driverName: 'Karthik Raja',
-      workType: 'Spring Cultivator',
-      variant: '9 Tines',
-      durationSecs: 10800,
-      durationFormatted: '3h 00m',
-      ratePerHour: 850,
-      totalAmount: 2550,
-      status: 'Pending',
-      notes: 'Sugarcane preparatory tillage',
-      date: '27 Oct',
-    },
-    {
-      _id: 'b3',
-      billId: '#INV-89103',
-      customerName: 'Senthil Farm',
-      customerPhone: '+91 97500 88990',
-      driverName: 'Karthik Raja',
-      workType: 'Disc Cultivator',
-      variant: '',
-      durationSecs: 5400,
-      durationFormatted: '1h 30m',
-      ratePerHour: 950,
-      totalAmount: 1425,
-      status: 'Paid',
-      notes: 'Red soil high-torque plot',
-      date: '26 Oct',
-    },
-    {
-      _id: 'b4',
-      billId: '#INV-89104',
-      customerName: 'Kavitha S',
-      customerPhone: '+91 94871 22334',
-      driverName: 'Karthik Raja',
-      workType: 'Harvest',
-      variant: '',
-      durationSecs: 14400,
-      durationFormatted: '4h 00m',
-      ratePerHour: 1400,
-      totalAmount: 5600,
-      status: 'Paid',
-      notes: 'Thalavadi paddy harvest run',
-      date: '25 Oct',
-    },
-  ];
-  localStorage.setItem('agri_bills', JSON.stringify(defaultBills));
-  return defaultBills;
+  return [];
 }
 
 function saveLocalBill(b: Omit<Bill, 'billId' | 'date'> & { billId?: string; date?: string }): Bill {
@@ -560,6 +517,8 @@ function computeLocalStats(): Stats {
   let pendingCount = 0;
   const workMap: Record<string, { count: number; revenue: number }> = {};
 
+  const monthlyMap: Record<string, { revenue: number; hours: number }> = {};
+
   bills.forEach((b) => {
     totalSecs += b.durationSecs || 0;
     if (b.status === 'Paid') {
@@ -573,7 +532,26 @@ function computeLocalStats(): Stats {
     if (!workMap[wt]) workMap[wt] = { count: 0, revenue: 0 };
     workMap[wt].count++;
     workMap[wt].revenue += b.totalAmount || 0;
+
+    const dateParts = (b.date || '').trim().split(/\s+/);
+    const monthLabel =
+      dateParts.length >= 2 && /[a-zA-Z]{3}/.test(dateParts[1])
+        ? dateParts[1].slice(0, 3)
+        : new Date().toLocaleDateString('en-GB', { month: 'short' });
+    if (!monthlyMap[monthLabel]) monthlyMap[monthLabel] = { revenue: 0, hours: 0 };
+    if (b.status === 'Paid') {
+      monthlyMap[monthLabel].revenue += b.totalAmount || 0;
+    }
+    monthlyMap[monthLabel].hours = parseFloat(
+      (monthlyMap[monthLabel].hours + (b.durationSecs || 0) / 3600).toFixed(1)
+    );
   });
+
+  const currentMonth = new Date().toLocaleDateString('en-GB', { month: 'short' });
+  const monthlyData =
+    bills.length > 0
+      ? Object.entries(monthlyMap).map(([month, data]) => ({ month, ...data }))
+      : [{ month: currentMonth, revenue: 0, hours: 0 }];
 
   return {
     totalRevenue,
@@ -582,13 +560,7 @@ function computeLocalStats(): Stats {
     completedJobs: bills.length,
     paidCount,
     pendingCount,
-    monthlyData: [
-      { month: 'Jun', revenue: 14500, hours: 18.5 },
-      { month: 'Jul', revenue: 21200, hours: 26.0 },
-      { month: 'Aug', revenue: 28900, hours: 34.2 },
-      { month: 'Sep', revenue: 32400, hours: 38.0 },
-      { month: 'Oct', revenue: totalRevenue > 0 ? totalRevenue : 41200, hours: parseFloat((totalSecs / 3600).toFixed(1)) || 48.5 },
-    ],
+    monthlyData,
     workTypeBreakdown: Object.entries(workMap).map(([name, data]) => ({ name, ...data })),
     paymentStatusDistribution: [
       { name: 'Paid', value: totalRevenue, count: paidCount, color: '#10b981' },
@@ -597,107 +569,27 @@ function computeLocalStats(): Stats {
   };
 }
 
-// ── Fleet Drivers API (Owner Only Management) ──
-const DEFAULT_DRIVERS: Driver[] = [
-  {
-    _id: 'drv_101',
-    id: 'drv_101',
-    name: 'Karthik Raja',
-    phone: '+91 94433 11223',
-    licenseNumber: 'TN-28-2022-0098234',
-    assignedTractor: 'Mahindra 575 DI (45 HP)',
-    experienceYears: 6,
-    hourlyWage: 150,
-    dailyWage: 1100,
-    status: 'On Duty',
-    address: 'Kangeyam, Tirupur Dist',
-    specialty: ['Rotavator', '9-Tine Cultivator', 'Disc Plough'],
-    totalTrips: 42,
-    totalHours: 184,
-    joinedDate: '2025-04-12',
-  },
-  {
-    _id: 'drv_102',
-    id: 'drv_102',
-    name: 'Suresh Selvan',
-    phone: '+91 98421 77332',
-    licenseNumber: 'TN-33-2021-0044129',
-    assignedTractor: 'John Deere 5050 D (50 HP)',
-    experienceYears: 4,
-    hourlyWage: 160,
-    dailyWage: 1200,
-    status: 'Available',
-    address: 'Dharapuram, Tirupur Dist',
-    specialty: ['Laser Leveler', 'Reversible Plough', 'Trailer'],
-    totalTrips: 28,
-    totalHours: 112,
-    joinedDate: '2025-07-20',
-  },
-  {
-    _id: 'drv_103',
-    id: 'drv_103',
-    name: 'Murugan P',
-    phone: '+91 97880 55661',
-    licenseNumber: 'TN-28-2019-0012876',
-    assignedTractor: 'Massey Ferguson 241 DI',
-    experienceYears: 8,
-    hourlyWage: 150,
-    dailyWage: 1050,
-    status: 'Available',
-    address: 'Uthukuli, Tirupur Dist',
-    specialty: ['Rotavator', 'Puddler Wet Field', 'Cultivator'],
-    totalTrips: 65,
-    totalHours: 290,
-    joinedDate: '2024-11-15',
-  },
-  {
-    _id: 'drv_104',
-    id: 'drv_104',
-    name: 'Rajendran K',
-    phone: '+91 94862 33445',
-    licenseNumber: 'TN-38-2020-0087654',
-    assignedTractor: 'Swaraj 744 FE (48 HP)',
-    experienceYears: 5,
-    hourlyWage: 140,
-    dailyWage: 1000,
-    status: 'Inactive',
-    address: 'Palladam, Tirupur Dist',
-    specialty: ['Cultivator', 'Trailer Transport'],
-    totalTrips: 19,
-    totalHours: 76,
-    joinedDate: '2025-01-10',
-  }
-];
+// ── Fleet Drivers API (Starts empty until Owner adds drivers) ──
+const DEFAULT_DRIVERS: Driver[] = [];
 
 export const getLocalDrivers = (): Driver[] => {
   if (typeof window === 'undefined') return DEFAULT_DRIVERS;
   try {
     const raw = localStorage.getItem('agri_fleet_drivers');
     if (!raw) {
-      localStorage.setItem('agri_fleet_drivers', JSON.stringify(DEFAULT_DRIVERS));
       return DEFAULT_DRIVERS;
     }
     let parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      let changed = false;
-      parsed = parsed.map((d: Driver) => {
-        const updated = { ...d };
-        if (updated.name === 'Muthu Kumar' || updated.name === 'Muthu') {
-          updated.name = 'Karthik Raja';
-          changed = true;
+      if (!localStorage.getItem('agri_seed_drivers_purged_v1')) {
+        const cleaned = parsed.filter(
+          (d: Driver) => !DEMO_DRIVER_SIGNATURES.has(`${d._id || d.id || ''}|${d.name || ''}`)
+        );
+        if (cleaned.length !== parsed.length) {
+          parsed = cleaned;
+          localStorage.setItem('agri_fleet_drivers', JSON.stringify(parsed));
         }
-        if (typeof updated.joinedDate === 'string' && updated.joinedDate.includes('2026')) {
-          updated.joinedDate = updated.joinedDate.replace(/2026/g, '2025');
-          changed = true;
-        }
-        if (typeof updated.licenseNumber === 'string' && updated.licenseNumber.includes('2026')) {
-          updated.licenseNumber = updated.licenseNumber.replace(/2026/g, '2025');
-          changed = true;
-        }
-        return updated;
-      });
-      if (changed) {
-        localStorage.setItem('agri_fleet_drivers', JSON.stringify(parsed));
+        localStorage.setItem('agri_seed_drivers_purged_v1', '1');
       }
       return parsed;
     }
@@ -812,15 +704,15 @@ export const driversAPI = {
   },
 };
 
-// ── Active Tractor Fleet Settings ──
+// ── Active Tractor Fleet Settings (Zeroed until user configures) ──
 export const DEFAULT_TRACTOR_CONFIG: ActiveTractorConfig = {
-  registrationNumber: 'TN-28-AT-5590',
-  model: 'Mahindra 575 DI (45 HP)',
-  driverName: 'Logesh M',
-  status: 'Active',
-  currentHours: 384,
-  nextServiceHours: 500,
-  dieselLevelPercent: 78,
+  registrationNumber: '',
+  model: '',
+  driverName: '',
+  status: 'Idle',
+  currentHours: 0,
+  nextServiceHours: 0,
+  dieselLevelPercent: 0,
 };
 
 export const getLocalTractorConfig = (): ActiveTractorConfig => {
@@ -828,7 +720,6 @@ export const getLocalTractorConfig = (): ActiveTractorConfig => {
   try {
     const raw = localStorage.getItem('agri_active_tractor');
     if (!raw) {
-      localStorage.setItem('agri_active_tractor', JSON.stringify(DEFAULT_TRACTOR_CONFIG));
       return DEFAULT_TRACTOR_CONFIG;
     }
     return JSON.parse(raw);
@@ -850,10 +741,10 @@ export const setLocalTractorConfig = (config: ActiveTractorConfig) => {
 export const DEFAULT_TRACTOR_SERVICE_CONFIG: TractorServiceConfig = {
   serviceName: 'Agri-App Tractor Fleet',
   tagline: 'Agricultural Machinery, Cultivation & Harvest Operations',
-  phone: '+91 94433 88123',
-  location: 'Tamil Nadu, India',
+  phone: '',
+  location: '',
   customerDescription: 'Thank you for partnering with our Tractor Fleet! Official digital tax invoice and field service record.',
-  gstin: '33AAAAA0000A1Z5',
+  gstin: '',
 };
 
 export const getLocalTractorServiceConfig = (): TractorServiceConfig => {

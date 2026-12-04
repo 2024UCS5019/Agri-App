@@ -92,11 +92,11 @@ export const ProfileSection: React.FC<ProfileSectionProps> = ({
                   : 'bg-slate-400'
               }`}
             />
-            <span>{activeTractor?.registrationNumber || 'TN-28-AT-5590'} {activeTractor?.status || 'Active'}</span>
+            <span>{activeTractor?.registrationNumber || 'Tractor'} • {activeTractor?.status || 'Idle'}</span>
           </div>
           <span className="hidden sm:inline-block text-xs text-slate-300 dark:text-neutral-600">|</span>
           <span className="text-xs text-slate-600 dark:text-neutral-400">
-            {activeTractor?.model || 'Mahindra 575 DI (45 HP)'} • Driver: <strong className="text-slate-900 dark:text-white font-medium">{activeTractor?.driverName || user.name}</strong>
+            {activeTractor?.model || 'Not configured'} • Driver: <strong className="text-slate-900 dark:text-white font-medium">{activeTractor?.driverName || user.name}</strong>
           </span>
         </div>
 

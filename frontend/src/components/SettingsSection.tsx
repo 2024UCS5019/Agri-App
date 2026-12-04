@@ -111,12 +111,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
   // Tractor Service Name & Customer Description Branding (Owner Only)
   const [serviceName, setServiceName] = useState<string>('Agri-App Tractor Fleet');
   const [tagline, setTagline] = useState<string>('Agricultural Machinery, Cultivation & Harvest Operations');
-  const [servicePhone, setServicePhone] = useState<string>('+91 94433 88123');
-  const [serviceLocation, setServiceLocation] = useState<string>('Tamil Nadu, India');
+  const [servicePhone, setServicePhone] = useState<string>('');
+  const [serviceLocation, setServiceLocation] = useState<string>('');
   const [customerDescription, setCustomerDescription] = useState<string>(
     'Thank you for partnering with our Tractor Fleet! Official digital tax invoice and field service record.'
   );
-  const [gstin, setGstin] = useState<string>('33AAAAA0000A1Z5');
+  const [gstin, setGstin] = useState<string>('');
 
 
   useEffect(() => {

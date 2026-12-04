@@ -4,77 +4,8 @@ const Bill = require('../models/Bill');
 const authMiddleware = require('../middleware/auth');
 const { getConnectionStatus } = require('../config/db');
 
-// Seed starter jobs in memory if Atlas is still provisioning
-let inMemoryBills = [
-  {
-    _id: 'bill_001',
-    billId: '#INV-89101',
-    customerName: 'Ramesh Kumar',
-    customerPhone: '+91 94433 11223',
-    driverName: 'Karthik Raja',
-    workType: 'Rotavator',
-    variant: '',
-    durationSecs: 7800,
-    durationFormatted: '2h 10m',
-    ratePerHour: 900,
-    totalAmount: 1950,
-    status: 'Paid',
-    notes: 'South Acre Paddy field ploughed for Samba crop',
-    date: '28 Oct',
-    createdAt: new Date('2025-10-28T09:30:00Z')
-  },
-  {
-    _id: 'bill_002',
-    billId: '#INV-89102',
-    customerName: 'Murugan G',
-    customerPhone: '+91 98421 55678',
-    driverName: 'Karthik Raja',
-    workType: 'Spring Cultivator',
-    variant: '9 Tines',
-    durationSecs: 10800,
-    durationFormatted: '3h 00m',
-    ratePerHour: 850,
-    totalAmount: 2550,
-    status: 'Pending',
-    notes: 'Sugarcane preparatory land tillage',
-    date: '27 Oct',
-    createdAt: new Date('2025-10-27T14:15:00Z')
-  },
-  {
-    _id: 'bill_003',
-    billId: '#INV-89103',
-    customerName: 'Senthil Farm',
-    customerPhone: '+91 97500 88990',
-    driverName: 'Karthik Raja',
-    workType: 'Disc Cultivator',
-    variant: '',
-    durationSecs: 5400,
-    durationFormatted: '1h 30m',
-    ratePerHour: 950,
-    totalAmount: 1425,
-    status: 'Paid',
-    notes: 'Red soil high-torque plot',
-    date: '26 Oct',
-    createdAt: new Date('2025-10-26T11:00:00Z')
-  },
-  {
-    _id: 'bill_004',
-    billId: '#INV-89104',
-    customerName: 'Kavitha S',
-    customerPhone: '+91 94871 22334',
-    driverName: 'Karthik Raja',
-    workType: 'Harvest',
-    variant: '',
-    durationSecs: 14400,
-    durationFormatted: '4h 00m',
-    ratePerHour: 1400,
-    totalAmount: 5600,
-    status: 'Paid',
-    notes: 'Thalavadi paddy harvest express run',
-    date: '25 Oct',
-    createdAt: new Date('2025-10-25T08:00:00Z')
-  }
-];
+// In-memory store (starts empty until user creates bills)
+let inMemoryBills = [];
 
 /* ── GET /api/bills ── */
 router.get('/', async (req, res) => {
@@ -104,12 +35,6 @@ router.get('/', async (req, res) => {
       }
 
       bills = await Bill.find(filter).sort({ createdAt: -1 });
-
-      // If Atlas collection is empty, seed with starter jobs
-      if (bills.length === 0 && !search && (!workType || workType === 'All') && (!status || status === 'All') && (!driverName || driverName === 'All')) {
-        await Bill.insertMany(inMemoryBills.map(({ _id, ...b }) => b));
-        bills = await Bill.find({}).sort({ createdAt: -1 });
-      }
     } else {
       // In-memory filter
       bills = inMemoryBills.filter(job => {
@@ -392,6 +317,7 @@ router.get('/stats', async (req, res) => {
     let pendingCount = 0;
 
     const workTypeMap = {};
+    const monthlyMap = {};
 
     allBills.forEach(b => {
       totalSecs += b.durationSecs || 0;
@@ -409,18 +335,29 @@ router.get('/stats', async (req, res) => {
       }
       workTypeMap[wt].count++;
       workTypeMap[wt].revenue += b.totalAmount || 0;
+
+      const dateParts = (b.date || '').trim().split(/\s+/);
+      const monthLabel =
+        dateParts.length >= 2 && /[a-zA-Z]{3}/.test(dateParts[1])
+          ? dateParts[1].slice(0, 3)
+          : new Date().toLocaleDateString('en-GB', { month: 'short' });
+      if (!monthlyMap[monthLabel]) {
+        monthlyMap[monthLabel] = { month: monthLabel, revenue: 0, hours: 0 };
+      }
+      if (b.status === 'Paid') {
+        monthlyMap[monthLabel].revenue += b.totalAmount || 0;
+      }
+      monthlyMap[monthLabel].hours = parseFloat(
+        (monthlyMap[monthLabel].hours + (b.durationSecs || 0) / 3600).toFixed(1)
+      );
     });
 
     const workTypeBreakdown = Object.values(workTypeMap);
-
-    // Formatted monthly trend for Recharts
-    const monthlyData = [
-      { month: 'Jun', revenue: 14500, hours: 18.5 },
-      { month: 'Jul', revenue: 21200, hours: 26.0 },
-      { month: 'Aug', revenue: 28900, hours: 34.2 },
-      { month: 'Sep', revenue: 32400, hours: 38.0 },
-      { month: 'Oct', revenue: totalRevenue > 0 ? totalRevenue : 41200, hours: parseFloat((totalSecs / 3600).toFixed(1)) || 48.5 }
-    ];
+    const currentMonth = new Date().toLocaleDateString('en-GB', { month: 'short' });
+    const monthlyData =
+      allBills.length > 0
+        ? Object.values(monthlyMap)
+        : [{ month: currentMonth, revenue: 0, hours: 0 }];
 
     const paymentStatusDistribution = [
       { name: 'Paid', value: totalRevenue, count: paidCount, color: '#10b981' },

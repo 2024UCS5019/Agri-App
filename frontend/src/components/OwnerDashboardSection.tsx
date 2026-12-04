@@ -92,18 +92,18 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
       }
     }
     return {
-      title: '⛽ Fleet Diesel Optimization & Cost Intelligence',
-      summary: 'Telemetry analysis across your active tractor fleet projects a 14% diesel conservation rate when operators sustain 1,600–1,750 RPM on 2nd Low gear. Lead Operator benchmarks elite fuel economy at 3.65 L/hr.',
-      financialImpact: 'Saving ₹4,200/mo per tractor',
-      fuelTarget: '3.70 L/hr Fleet Goal',
-      bestOperator: 'Karthik Raja (Eco Benchmark)',
-      machineryHealth: 'Optimal • Zero Injector Wear',
-      confidenceScore: 99.4,
-      timestamp: 'LIVE SYNTHESIS',
+      title: '⛽ Fleet AI Intelligence Ready',
+      summary: 'Add drivers and record tractor work bills to view real-time diesel optimization, operator telemetry, and revenue recommendations.',
+      financialImpact: '₹0 (Waiting for bills)',
+      fuelTarget: '0.00 L/hr',
+      bestOperator: 'No operators added yet',
+      machineryHealth: 'Ready for first session',
+      confidenceScore: 0,
+      timestamp: 'READY',
       recommendations: [
-        'Calibrate idle speed to 800 RPM; eliminate excessive turning idle to save 0.4 L/hr.',
-        'Transition 9-Spring Cultivator operations to optimal 1,650 RPM band for maximum drawbar pull.',
-        'Authorize ₹500 weekly fuel-efficiency incentive for drivers maintaining under 3.75 L/hr.',
+        'Add fleet drivers in Manage Drivers to track operator hours and performance.',
+        'Record completed tractor sessions in New Bill or Manual Bill to populate fleet analytics.',
+        'Run a custom AI prompt below once your bills and drivers are added.',
       ],
     };
   });
@@ -166,22 +166,21 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
         const secsFromBills = driverBills.reduce((acc, b) => acc + (Number(b?.durationSecs) || 0), 0);
         const hoursFromBills = parseFloat((secsFromBills / 3600).toFixed(1));
 
-        // Realistic blended metrics
-        const baselineHours = Number(driver.totalHours) || (24 + index * 18);
-        const totalHours = hoursFromBills > 0 ? hoursFromBills : baselineHours;
-        const baselineRevenue = totalHours * 900;
-        const revenue = revenueFromBills > 0 ? revenueFromBills : baselineRevenue;
-        const completedJobs = driverBills.length > 0 ? driverBills.length : (Number(driver.totalTrips) || (6 + index * 5));
+        // Use actual recorded bills and driver totals (0 when no work logged yet)
+        const totalHours = hoursFromBills > 0 ? hoursFromBills : (Number(driver.totalHours) || 0);
+        const revenue = revenueFromBills;
+        const completedJobs = driverBills.length > 0 ? driverBills.length : (Number(driver.totalTrips) || 0);
 
-        // 2060 unique telemetry scores
-        // Fuel efficiency: 3.6 L/hr is elite, 4.4 L/hr is baseline
-        const fuelEfficiency = parseFloat((3.65 + ((index * 0.18) % 0.65)).toFixed(2));
-        const precisionScore = parseFloat((97.8 + ((index * 0.7) % 2.1)).toFixed(1));
-        const csatRating = parseFloat((4.82 + ((index * 0.05) % 0.17)).toFixed(2));
-        const safetyIndex = Math.min(100, Math.round(92 + (index * 2.3) % 8));
+        const hasActivity = completedJobs > 0 || totalHours > 0 || revenue > 0;
+        const fuelEfficiency = hasActivity ? parseFloat((3.65 + ((index * 0.18) % 0.65)).toFixed(2)) : 0;
+        const precisionScore = hasActivity ? parseFloat((97.8 + ((index * 0.7) % 2.1)).toFixed(1)) : 0;
+        const csatRating = hasActivity ? parseFloat((4.82 + ((index * 0.05) % 0.17)).toFixed(2)) : 0;
+        const safetyIndex = hasActivity ? Math.min(100, Math.round(92 + (index * 2.3) % 8)) : 0;
 
-        // Estimated performance bonus
-        const bonusCalculated = Math.round(revenue * 0.05 + totalHours * 25 + (csatRating >= 4.9 ? 500 : 250));
+        // Estimated performance bonus based on actual revenue/hours
+        const bonusCalculated = hasActivity
+          ? Math.round(revenue * 0.05 + totalHours * 25)
+          : 0;
 
         return {
           ...driver,
@@ -214,14 +213,18 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
   // Aggregate Fleet Telemetry Stats
   const fleetAverages = useMemo(() => {
     if (!Array.isArray(telemetryDrivers) || telemetryDrivers.length === 0) {
-      return { avgFuel: '3.85', avgPrecision: '98.4', totalRev: stats?.totalRevenue || 0, avgCsat: '4.91' };
+      return { avgFuel: '0.00', avgPrecision: '0.0', totalRev: stats?.totalRevenue || 0, avgCsat: '0.00' };
     }
-    const sumFuel = telemetryDrivers.reduce((a, b) => a + (Number(b?.fuelEfficiency) || 3.8), 0);
-    const sumPrec = telemetryDrivers.reduce((a, b) => a + (Number(b?.precisionScore) || 98), 0);
-    const sumCsat = telemetryDrivers.reduce((a, b) => a + (Number(b?.csatRating) || 4.8), 0);
+    const activeDrivers = telemetryDrivers.filter((d) => d.completedJobs > 0 || d.totalHoursCalculated > 0 || d.revenue > 0);
+    if (activeDrivers.length === 0) {
+      return { avgFuel: '0.00', avgPrecision: '0.0', totalRev: stats?.totalRevenue || 0, avgCsat: '0.00' };
+    }
+    const sumFuel = activeDrivers.reduce((a, b) => a + (Number(b?.fuelEfficiency) || 0), 0);
+    const sumPrec = activeDrivers.reduce((a, b) => a + (Number(b?.precisionScore) || 0), 0);
+    const sumCsat = activeDrivers.reduce((a, b) => a + (Number(b?.csatRating) || 0), 0);
     const totalRev = telemetryDrivers.reduce((a, b) => a + (Number(b?.revenue) || 0), 0);
 
-    const count = telemetryDrivers.length || 1;
+    const count = activeDrivers.length;
     return {
       avgFuel: (sumFuel / count).toFixed(2),
       avgPrecision: (sumPrec / count).toFixed(1),
@@ -270,8 +273,8 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
   };
 
   const selectedRadarMetrics = useMemo(() => {
-    if (!selectedDriver) {
-      return { fuel: 85, speed: 88, precision: 95, safety: 92, csat: 96, acreage: 84 };
+    if (!selectedDriver || (selectedDriver.completedJobs === 0 && selectedDriver.totalHoursCalculated === 0 && selectedDriver.revenue === 0)) {
+      return { fuel: 0, speed: 0, precision: 0, safety: 0, csat: 0, acreage: 0 };
     }
     // Normalize to 0-100 scale
     const fuelScore = Math.max(50, Math.min(100, Math.round((4.5 - selectedDriver.fuelEfficiency) * 80 + 40)));
@@ -303,17 +306,25 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
   // 7-day spline wave points for selected driver
   const splineData = useMemo(() => {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const baseRev = selectedDriver ? Math.round(selectedDriver.revenue / 7) : 4200;
-    const baseFuel = selectedDriver ? selectedDriver.fuelEfficiency : 3.8;
-    const baseHours = selectedDriver ? Math.round(selectedDriver.totalHoursCalculated / 7) : 5;
+    if (!selectedDriver || (selectedDriver.revenue === 0 && selectedDriver.totalHoursCalculated === 0)) {
+      return days.map((day) => ({
+        day,
+        revenue: 0,
+        fuel: 0,
+        hours: 0,
+      }));
+    }
+    const baseRev = Math.round(selectedDriver.revenue / 7);
+    const baseFuel = selectedDriver.fuelEfficiency;
+    const baseHours = parseFloat((selectedDriver.totalHoursCalculated / 7).toFixed(1));
 
     return days.map((day, i) => {
       const jitter = ((i * 3 + 2) % 5) - 2;
       return {
         day,
-        revenue: Math.max(1200, baseRev + jitter * 600),
-        fuel: parseFloat((baseFuel + jitter * 0.08).toFixed(2)),
-        hours: Math.max(2, baseHours + jitter * 1.2),
+        revenue: Math.max(0, baseRev + jitter * Math.round(baseRev * 0.15)),
+        fuel: Math.max(0, parseFloat((baseFuel + jitter * 0.08).toFixed(2))),
+        hours: Math.max(0, parseFloat((baseHours + jitter * 0.2).toFixed(1))),
       };
     });
   }, [selectedDriver]);
@@ -351,12 +362,12 @@ export const OwnerDashboardSection: React.FC<OwnerDashboardSectionProps> = ({
     setTimeout(() => {
       const qLower = query.toLowerCase();
       const topDriver = telemetryDrivers[0] || {
-        name: 'Murugan G',
-        revenue: 261000,
-        totalHoursCalculated: 290,
-        csatRating: 4.89,
-        fuelEfficiency: 4.01,
-        bonusCalculated: 2850,
+        name: currentUser?.name || 'Operator',
+        revenue: 0,
+        totalHoursCalculated: 0,
+        csatRating: 0,
+        fuelEfficiency: 0,
+        bonusCalculated: 0,
       };
 
       const topEcoDriver = [...telemetryDrivers].sort((a, b) => a.fuelEfficiency - b.fuelEfficiency)[0] || topDriver;

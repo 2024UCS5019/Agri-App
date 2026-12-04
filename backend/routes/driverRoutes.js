@@ -4,77 +4,8 @@ const Driver = require('../models/Driver');
 const User = require('../models/User');
 const { getConnectionStatus } = require('../config/db');
 
-// In-memory fallback seeded with realistic drivers
-let inMemoryDrivers = [
-  {
-    _id: 'drv_101',
-    id: 'drv_101',
-    name: 'Karthik Raja',
-    phone: '+91 94433 11223',
-    licenseNumber: 'TN-28-2022-0098234',
-    assignedTractor: 'Mahindra 575 DI (45 HP)',
-    experienceYears: 6,
-    hourlyWage: 150,
-    dailyWage: 1100,
-    status: 'On Duty',
-    address: 'Kangeyam, Tirupur Dist',
-    specialty: ['Rotavator', '9-Tine Cultivator', 'Disc Plough'],
-    totalTrips: 42,
-    totalHours: 184,
-    joinedDate: '2025-04-12',
-  },
-  {
-    _id: 'drv_102',
-    id: 'drv_102',
-    name: 'Suresh Selvan',
-    phone: '+91 98421 77332',
-    licenseNumber: 'TN-33-2021-0044129',
-    assignedTractor: 'John Deere 5050 D (50 HP)',
-    experienceYears: 4,
-    hourlyWage: 160,
-    dailyWage: 1200,
-    status: 'Available',
-    address: 'Dharapuram, Tirupur Dist',
-    specialty: ['Laser Leveler', 'Reversible Plough', 'Trailer'],
-    totalTrips: 28,
-    totalHours: 112,
-    joinedDate: '2025-07-20',
-  },
-  {
-    _id: 'drv_103',
-    id: 'drv_103',
-    name: 'Murugan P',
-    phone: '+91 97880 55661',
-    licenseNumber: 'TN-28-2019-0012876',
-    assignedTractor: 'Massey Ferguson 241 DI',
-    experienceYears: 8,
-    hourlyWage: 150,
-    dailyWage: 1050,
-    status: 'Available',
-    address: 'Uthukuli, Tirupur Dist',
-    specialty: ['Rotavator', 'Puddler Wet Field', 'Cultivator'],
-    totalTrips: 65,
-    totalHours: 290,
-    joinedDate: '2024-11-15',
-  },
-  {
-    _id: 'drv_104',
-    id: 'drv_104',
-    name: 'Rajendran K',
-    phone: '+91 94862 33445',
-    licenseNumber: 'TN-38-2020-0087654',
-    assignedTractor: 'Swaraj 744 FE (48 HP)',
-    experienceYears: 5,
-    hourlyWage: 140,
-    dailyWage: 1000,
-    status: 'Inactive',
-    address: 'Palladam, Tirupur Dist',
-    specialty: ['Cultivator', 'Trailer Transport'],
-    totalTrips: 19,
-    totalHours: 76,
-    joinedDate: '2025-01-10',
-  }
-];
+// In-memory store (starts empty until Owner adds drivers)
+let inMemoryDrivers = [];
 
 // GET /api/drivers - Get all fleet drivers
 router.get('/', async (req, res) => {
@@ -82,13 +13,7 @@ router.get('/', async (req, res) => {
     const dbStatus = getConnectionStatus();
     if (dbStatus.connected) {
       const drivers = await Driver.find().sort({ createdAt: -1 });
-      if (drivers && drivers.length > 0) {
-        return res.json({ success: true, count: drivers.length, drivers });
-      }
-      // If DB is empty, seed initial drivers
-      await Driver.insertMany(inMemoryDrivers);
-      const seeded = await Driver.find().sort({ createdAt: -1 });
-      return res.json({ success: true, count: seeded.length, drivers: seeded });
+      return res.json({ success: true, count: drivers.length, drivers });
     }
     return res.json({ success: true, count: inMemoryDrivers.length, drivers: inMemoryDrivers });
   } catch (err) {

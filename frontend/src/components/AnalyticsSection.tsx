@@ -53,9 +53,10 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ stats }) => 
     Pending: '#f59e0b',
   };
 
-  const collectionRate = stats.totalRevenue > 0
-    ? Math.round((stats.totalRevenue / (stats.totalRevenue + stats.pendingDues)) * 100)
-    : 85;
+  const totalBilled = (stats.totalRevenue || 0) + (stats.pendingDues || 0);
+  const collectionRate = totalBilled > 0
+    ? Math.round((stats.totalRevenue / totalBilled) * 100)
+    : 0;
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -114,7 +115,7 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({ stats }) => 
           </div>
           <div className="flex items-center gap-1.5 mt-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>+18.4% vs last harvest month</span>
+            <span>{stats.completedJobs > 0 ? `${stats.paidCount} settled invoices` : '0 invoices logged yet'}</span>
           </div>
         </div>
 
