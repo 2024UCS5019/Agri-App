@@ -7,8 +7,11 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,17 +30,25 @@ import com.agriapp.fleet.model.Models;
 import com.agriapp.fleet.util.FormatUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 public class WorkHistoryFragment extends Fragment {
 
+    private static final String[] IMPL_FILTERS = {
+            "All Implements", "Rotavator", "Combine Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator"
+    };
+
     private EditText etSearch;
-    private Button btnAll, btnPaid, btnPending;
-    private TextView tvCount, tvTotal, tvEmpty;
+    private Button btnAll, btnPaid, btnPending, btnSort;
+    private Spinner spinnerImplement;
+    private TextView tvCount, tvTotal, tvEmpty, tvKpiRev, tvKpiHours, tvKpiDues, tvKpiJobs;
     private RecyclerView rvBills;
 
     private String statusFilter = "All";
+    private String implementFilter = "All Implements";
+    private int sortMode = 0; // 0=Newest, 1=Oldest, 2=Highest Amount
     private List<Models.Bill> allBills = new ArrayList<>();
     private final List<Models.Bill> filteredBills = new ArrayList<>();
     private BillAdapter adapter;
@@ -56,10 +67,38 @@ public class WorkHistoryFragment extends Fragment {
         btnAll = view.findViewById(R.id.btnFilterAll);
         btnPaid = view.findViewById(R.id.btnFilterPaid);
         btnPending = view.findViewById(R.id.btnFilterPending);
+        btnSort = view.findViewById(R.id.btnWhSort);
+        spinnerImplement = view.findViewById(R.id.spinnerWhImplement);
         tvCount = view.findViewById(R.id.tvHistoryCount);
         tvTotal = view.findViewById(R.id.tvHistoryTotal);
         tvEmpty = view.findViewById(R.id.tvHistoryEmpty);
+        tvKpiRev = view.findViewById(R.id.tvWhKpiRev);
+        tvKpiHours = view.findViewById(R.id.tvWhKpiHours);
+        tvKpiDues = view.findViewById(R.id.tvWhKpiDues);
+        tvKpiJobs = view.findViewById(R.id.tvWhKpiJobs);
         rvBills = view.findViewById(R.id.rvBills);
+
+        view.findViewById(R.id.btnWhNewBill).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).selectNavItem(R.id.nav_new_bill);
+            }
+        });
+
+        spinnerImplement.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, IMPL_FILTERS));
+        spinnerImplement.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View v, int pos, long id) {
+                implementFilter = IMPL_FILTERS[pos];
+                applyFilter();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        btnSort.setOnClickListener(v -> {
+            sortMode = (sortMode + 1) % 3;
+            btnSort.setText(sortMode == 0 ? "⇅ Newest" : (sortMode == 1 ? "⇅ Oldest" : "⇅ Highest ₹"));
+            applyFilter();
+        });
 
         adapter = new BillAdapter();
         rvBills.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -106,17 +145,37 @@ public class WorkHistoryFragment extends Fragment {
         filteredBills.clear();
         String q = etSearch.getText().toString().trim().toLowerCase(Locale.US);
         int sum = 0;
+        int totalRev = 0;
+        int totalDues = 0;
+        long totalSecs = 0;
         for (Models.Bill b : allBills) {
+            totalSecs += b.durationSecs;
+            if ("Paid".equalsIgnoreCase(b.status)) totalRev += b.totalAmount;
+            else totalDues += b.totalAmount;
+
             boolean matchStatus = "All".equals(statusFilter) || statusFilter.equalsIgnoreCase(b.status);
+            boolean matchImpl = "All Implements".equals(implementFilter)
+                    || (b.workType != null && b.workType.toLowerCase(Locale.US).contains(implementFilter.toLowerCase(Locale.US)));
             boolean matchQ = q.isEmpty()
                     || (b.customerName != null && b.customerName.toLowerCase(Locale.US).contains(q))
                     || (b.customerPhone != null && b.customerPhone.toLowerCase(Locale.US).contains(q))
                     || (b.billId != null && b.billId.toLowerCase(Locale.US).contains(q));
-            if (matchStatus && matchQ) {
+            if (matchStatus && matchImpl && matchQ) {
                 filteredBills.add(b);
                 sum += b.totalAmount;
             }
         }
+        if (sortMode == 1) {
+            Collections.reverse(filteredBills);
+        } else if (sortMode == 2) {
+            Collections.sort(filteredBills, (a, b) -> Integer.compare(b.totalAmount, a.totalAmount));
+        }
+
+        if (tvKpiRev != null) tvKpiRev.setText(FormatUtils.formatCurrency(totalRev + totalDues));
+        if (tvKpiHours != null) tvKpiHours.setText(String.format(Locale.US, "%.1f hrs", totalSecs / 3600.0));
+        if (tvKpiDues != null) tvKpiDues.setText(FormatUtils.formatCurrency(totalDues));
+        if (tvKpiJobs != null) tvKpiJobs.setText(String.valueOf(allBills.size()));
+
         tvCount.setText("Showing " + filteredBills.size() + " of " + allBills.size() + " entries");
         tvTotal.setText("Filtered Total: " + FormatUtils.formatCurrency(sum));
         tvEmpty.setVisibility(filteredBills.isEmpty() ? View.VISIBLE : View.GONE);

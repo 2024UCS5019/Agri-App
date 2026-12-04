@@ -119,6 +119,12 @@ public class SettingsFragment extends Fragment {
         Spinner spImpl = view.findViewById(R.id.spinnerDefaultImpl);
         CheckBox cbAudio = view.findViewById(R.id.cbSetAudioAlert);
 
+        view.findViewById(R.id.btnSetRate850).setOnClickListener(v -> etDefRate.setText("850"));
+        view.findViewById(R.id.btnSetRate900).setOnClickListener(v -> etDefRate.setText("900"));
+        view.findViewById(R.id.btnSetRate950).setOnClickListener(v -> etDefRate.setText("950"));
+        view.findViewById(R.id.btnSetRate1200).setOnClickListener(v -> etDefRate.setText("1200"));
+        view.findViewById(R.id.btnSetRate1400).setOnClickListener(v -> etDefRate.setText("1400"));
+
         spImpl.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, IMPLEMENTS));
         etDefRate.setText(String.valueOf(prefs.getDefaultRate()));
         etPrefix.setText(prefs.getInvoicePrefix());

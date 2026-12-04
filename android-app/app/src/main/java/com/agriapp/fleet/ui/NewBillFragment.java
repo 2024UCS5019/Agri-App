@@ -37,10 +37,13 @@ import java.util.Random;
 public class NewBillFragment extends Fragment {
 
     private static final String[] IMPLEMENTS = {
-            "Rotavator", "Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator"
+            "Rotavator", "Combine Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator"
     };
     private static final int[] DEFAULT_RATES = {900, 1400, 950, 1200, 850};
     private static final String[] TINES = {"5", "9", "13"};
+    private static final String[] SEASONS = {
+            "Samba (Main Season)", "Kuruvai (Jun–Aug)", "Navarai (Jan–Apr)", "Summer / Off-Season"
+    };
 
     private SessionPrefs prefs;
     private Models.SessionTimerState state;
@@ -50,10 +53,10 @@ public class NewBillFragment extends Fragment {
     private MaterialCardView cardContinueBanner;
     private LinearLayout layoutBreakdownStrip, layoutSpringTines;
     private TextView tvContinueTitle, tvContinueSummary, tvTimerStatusBadge, tvDigitalClock, tvClockSub;
-    private TextView tvPrevBox, tvCurrBox, tvTotalBox, tvDigitCount;
+    private TextView tvPrevBox, tvCurrBox, tvTotalBox, tvDigitCount, tvSummaryPayable;
     private EditText etFarmerName, etFarmerPhone, etHourlyRate, etDriverName, etLocation, etFieldNotes;
     private EditText etManualHours, etManualMins;
-    private Spinner spinnerImplement, spinnerSpringTines;
+    private Spinner spinnerImplement, spinnerSpringTines, spinnerSeason;
     private Button btnStart, btnStop, btnEnd, btnReset, btnExitContinue, btnPending, btnPaid, btnSave;
     private CheckBox cbAutoSms;
 
@@ -91,6 +94,7 @@ public class NewBillFragment extends Fragment {
         tvCurrBox = view.findViewById(R.id.tvCurrBox);
         tvTotalBox = view.findViewById(R.id.tvTotalBox);
         tvDigitCount = view.findViewById(R.id.tvDigitCount);
+        tvSummaryPayable = view.findViewById(R.id.tvSummaryPayable);
 
         etFarmerName = view.findViewById(R.id.etFarmerName);
         etFarmerPhone = view.findViewById(R.id.etFarmerPhone);
@@ -102,6 +106,13 @@ public class NewBillFragment extends Fragment {
         etManualMins = view.findViewById(R.id.etManualMins);
         spinnerImplement = view.findViewById(R.id.spinnerImplement);
         spinnerSpringTines = view.findViewById(R.id.spinnerSpringTines);
+        spinnerSeason = view.findViewById(R.id.spinnerSeason);
+
+        view.findViewById(R.id.btnRate850).setOnClickListener(v -> etHourlyRate.setText("850"));
+        view.findViewById(R.id.btnRate900).setOnClickListener(v -> etHourlyRate.setText("900"));
+        view.findViewById(R.id.btnRate1000).setOnClickListener(v -> etHourlyRate.setText("1000"));
+        view.findViewById(R.id.btnRate1200).setOnClickListener(v -> etHourlyRate.setText("1200"));
+        view.findViewById(R.id.btnRate1400).setOnClickListener(v -> etHourlyRate.setText("1400"));
 
         btnStart = view.findViewById(R.id.btnStartWork);
         btnStop = view.findViewById(R.id.btnStopWork);
@@ -115,6 +126,7 @@ public class NewBillFragment extends Fragment {
 
         spinnerImplement.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, IMPLEMENTS));
         spinnerSpringTines.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, new String[]{"5 Spring", "9 Spring", "13 Spring"}));
+        spinnerSeason.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SEASONS));
 
         state = prefs.getTimerState();
         if (state == null) {
@@ -225,6 +237,14 @@ public class NewBillFragment extends Fragment {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        spinnerSeason.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                state.season = SEASONS[pos];
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
         btnStart.setOnClickListener(v -> startWork());
         btnStop.setOnClickListener(v -> pauseWork());
         btnEnd.setOnClickListener(v -> endWork());
@@ -330,6 +350,9 @@ public class NewBillFragment extends Fragment {
         tvDigitalClock.setText(FormatUtils.formatDigitalTime(continuing ? currentTotal : combinedSecs));
         tvClockSub.setText("Total: " + FormatUtils.formatBillDuration(combinedSecs)
                 + " • " + FormatUtils.formatCurrency(rate) + "/hr • " + FormatUtils.formatCurrency(combinedAmount));
+        if (tvSummaryPayable != null) {
+            tvSummaryPayable.setText(FormatUtils.formatCurrency(combinedAmount));
+        }
 
         if (workEnded) {
             tvTimerStatusBadge.setText("Work Ended");

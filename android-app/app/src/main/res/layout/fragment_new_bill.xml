@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
         <!-- Continuing Work Banner -->
         <com.google.android.material.card.MaterialCardView
@@ -66,11 +66,259 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Work Timer Card -->
+        <!-- Card 1: Field Session & Agricultural Billing (Matches Screenshot 1 Order) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="@color/card_light"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/card_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🚜 Field Session &amp; Agricultural Billing"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="1. FARMER &amp; LAND DETAILS"
+                    android:textColor="@color/brand_green_dark"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etFarmerName"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@android:drawable/edit_text"
+                    android:hint="Farmer / Customer Name *"
+                    android:inputType="textPersonName"
+                    android:paddingHorizontal="12dp"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etFarmerPhone"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@android:drawable/edit_text"
+                        android:hint="Farmer Contact Number (10 digits) *"
+                        android:inputType="phone"
+                        android:paddingHorizontal="12dp"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvDigitCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="0/10"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="2. SELECTED IMPLEMENT / ATTACHMENT"
+                    android:textColor="@color/brand_green_dark"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerImplement"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="4dp" />
+
+                <LinearLayout
+                    android:id="@+id/layoutSpringTines"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Spring Tines:"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+
+                    <Spinner
+                        android:id="@+id/spinnerSpringTines"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="3. BILLING, SEASON, LOCATION &amp; DRIVER DETAILS"
+                    android:textColor="@color/brand_green_dark"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <!-- Quick Hourly Rate Pills -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnRate850"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:text="₹850"
+                            android:textAllCaps="false"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnRate900"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:text="₹900"
+                            android:textAllCaps="false"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnRate1000"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:text="₹1000"
+                            android:textAllCaps="false"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnRate1200"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:text="₹1200"
+                            android:textAllCaps="false"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnRate1400"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:text="₹1400"
+                            android:textAllCaps="false"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etHourlyRate"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@android:drawable/edit_text"
+                        android:hint="Rate ₹/hr"
+                        android:inputType="number"
+                        android:paddingHorizontal="10dp"
+                        android:text="900"
+                        android:textSize="13sp" />
+
+                    <Spinner
+                        android:id="@+id/spinnerSeason"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1.3" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etLocation"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@android:drawable/edit_text"
+                        android:hint="Field Location / Village"
+                        android:paddingHorizontal="10dp"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/etDriverName"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@android:drawable/edit_text"
+                        android:hint="Tractor Operator"
+                        android:paddingHorizontal="10dp"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/etFieldNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@android:drawable/edit_text"
+                    android:hint="Field Notes / Acreage Details (Optional)"
+                    android:paddingHorizontal="10dp"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Card 2: WORK DURATION TIMER -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
             app:cardBackgroundColor="@color/card_light"
             app:cardCornerRadius="18dp"
             app:cardElevation="2dp"
@@ -94,7 +342,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="⏱️ WORK TIMER"
+                        android:text="⏱️ WORK DURATION TIMER"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -106,7 +354,7 @@
                         android:background="@color/brand_green_soft"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="3dp"
-                        android:text="Stopped"
+                        android:text="Timer Idle"
                         android:textColor="@color/brand_green_dark"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -132,7 +380,7 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
-                <!-- Previous + Current = Total strip (shown during Continue Work) -->
+                <!-- Previous + Current = Total strip -->
                 <LinearLayout
                     android:id="@+id/layoutBreakdownStrip"
                     android:layout_width="match_parent"
@@ -163,8 +411,8 @@
                             android:id="@+id/tvPrevBox"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0h 00m\n₹0"
                             android:gravity="center"
+                            android:text="0h 00m\n₹0"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -192,8 +440,8 @@
                             android:id="@+id/tvCurrBox"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0h 00m\n₹0"
                             android:gravity="center"
+                            android:text="0h 00m\n₹0"
                             android:textColor="@color/brand_green_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -221,19 +469,19 @@
                             android:id="@+id/tvTotalBox"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0h 00m\n₹0"
                             android:gravity="center"
+                            android:text="0h 00m\n₹0"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Start | Stop | End Buttons -->
+                <!-- Start Work | Stop Work | End Work -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
                     android:orientation="horizontal">
 
                     <Button
@@ -243,7 +491,7 @@
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/brand_green"
-                        android:text="▶ Start"
+                        android:text="▶ Start Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="12sp"
@@ -256,7 +504,7 @@
                         android:layout_marginHorizontal="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/amber_accent"
-                        android:text="⏸ Pause"
+                        android:text="⏸ Stop Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="12sp"
@@ -269,31 +517,31 @@
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/rose_accent"
-                        android:text="■ End"
+                        android:text="■ End Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Manual Duration + Reset Row -->
+                <!-- Manual Duration + Reset -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Manual:"
+                        android:text="Manual Time:"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
                     <EditText
                         android:id="@+id/etManualHours"
-                        android:layout_width="48dp"
+                        android:layout_width="46dp"
                         android:layout_height="38dp"
                         android:layout_marginStart="6dp"
                         android:background="@android:drawable/edit_text"
@@ -306,13 +554,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="4dp"
-                        android:text="hr"
+                        android:text="hrs"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
                     <EditText
                         android:id="@+id/etManualMins"
-                        android:layout_width="48dp"
+                        android:layout_width="46dp"
                         android:layout_height="38dp"
                         android:background="@android:drawable/edit_text"
                         android:gravity="center"
@@ -325,7 +573,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:text="min"
+                        android:text="mins"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
 
@@ -341,11 +589,10 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Farmer & Field Form Card -->
+        <!-- Card 3: Invoice Calculation Summary -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
             app:cardBackgroundColor="@color/card_light"
             app:cardCornerRadius="18dp"
             app:cardElevation="2dp"
@@ -361,169 +608,41 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1. FARMER DETAILS"
-                    android:textColor="@color/brand_green_dark"
-                    android:textSize="12sp"
+                    android:text="✨ Invoice Calculation Summary"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etFarmerName"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@android:drawable/edit_text"
-                    android:hint="Farmer / Customer Name *"
-                    android:inputType="textPersonName"
-                    android:paddingHorizontal="12dp"
-                    android:textSize="14sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <EditText
-                        android:id="@+id/etFarmerPhone"
+                    <TextView
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:background="@android:drawable/edit_text"
-                        android:hint="10-digit Mobile Number *"
-                        android:inputType="phone"
-                        android:paddingHorizontal="12dp"
-                        android:textSize="14sp" />
+                        android:text="Total Payable Amount:"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvDigitCount"
+                        android:id="@+id/tvSummaryPayable"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="0/10"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:text="₹0"
+                        android:textColor="@color/amber_accent"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="2. IMPLEMENT &amp; HOURLY RATE"
-                    android:textColor="@color/brand_green_dark"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Spinner
-                    android:id="@+id/spinnerImplement"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="6dp" />
-
-                <LinearLayout
-                    android:id="@+id/layoutSpringTines"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Spring Tines:"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <Spinner
-                        android:id="@+id/spinnerSpringTines"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp" />
-                </LinearLayout>
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Rate / Hour (₹)"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-
-                        <EditText
-                            android:id="@+id/etHourlyRate"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:background="@android:drawable/edit_text"
-                            android:inputType="number"
-                            android:paddingHorizontal="10dp"
-                            android:text="900"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Driver Name"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
-
-                        <EditText
-                            android:id="@+id/etDriverName"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:background="@android:drawable/edit_text"
-                            android:hint="Driver"
-                            android:paddingHorizontal="10dp"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <EditText
-                    android:id="@+id/etLocation"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@android:drawable/edit_text"
-                    android:hint="Field Location / Acres (Optional)"
-                    android:paddingHorizontal="12dp"
-                    android:textSize="13sp" />
-
-                <EditText
-                    android:id="@+id/etFieldNotes"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@android:drawable/edit_text"
-                    android:hint="Notes / Reminder (Optional)"
-                    android:paddingHorizontal="12dp"
-                    android:textSize="13sp" />
-
-                <!-- Payment Status + Auto-SMS -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center_vertical"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
                     <Button
@@ -533,7 +652,7 @@
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/amber_accent"
-                        android:text="Pending"
+                        android:text="Pending (Due)"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
                         android:textSize="12sp" />
@@ -545,7 +664,7 @@
                         android:layout_height="40dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Paid"
+                        android:text="Paid (Settled)"
                         android:textAllCaps="false"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -556,7 +675,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:checked="true"
-                    android:text="Open SMS Invoice automatically on End Work"
+                    android:text="Auto-SMS on End Work"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -564,14 +683,13 @@
                     android:id="@+id/btnSaveInvoice"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:backgroundTint="@color/brand_green_dark"
-                    android:text="💾 Save Invoice (Offline + Sync)"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="@color/text_secondary"
+                    android:text="🔒 Click &quot;End Work&quot; Above to Unlock Invoice"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
-
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

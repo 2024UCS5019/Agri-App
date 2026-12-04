@@ -1,5 +1,6 @@
 package com.agriapp.fleet.ui;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -25,20 +26,24 @@ import com.agriapp.fleet.data.SessionPrefs;
 import com.agriapp.fleet.model.Models;
 import com.agriapp.fleet.util.FormatUtils;
 
+import java.util.Calendar;
 import java.util.Locale;
 import java.util.Random;
 
 public class ManualBillFragment extends Fragment {
 
-    private static final String[] MODES = {"Duration (Hrs & Mins)", "Acreage (Acres & Cents)", "Fixed Contract"};
-    private static final String[] IMPLEMENTS = {"Rotavator", "Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator", "Custom"};
+    private static final String[] MODES = {"By Duration (Hours & Mins)", "By Land Area (Acres & Cents)", "Fixed Contract / Package"};
+    private static final String[] SHIFTS = {"Morning", "Afternoon", "Evening", "Night"};
+    private static final String[] SEASONS = {"Samba (Main Season)", "Kuruvai", "Navarai", "Summer"};
+    private static final String[] IMPLEMENTS = {"Rotavator", "Combine Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator", "Custom"};
     private static final int[] DEFAULT_RATES = {900, 1400, 950, 1200, 850, 900};
 
-    private Spinner spinnerMode, spinnerImpl;
-    private EditText etName, etPhone, etPrimary, etSecondary, etRate, etExtra, etDiscount, etNotes;
-    private Button btnPending, btnPaid, btnSave;
+    private Spinner spinnerMode, spinnerImpl, spinnerShift, spinnerSeason;
+    private EditText etName, etPhone, etLocation, etPrimary, etSecondary, etRate, etExtra, etDiscount, etNotes;
+    private Button btnPending, btnPaid, btnSave, btnDate;
     private TextView tvTotal;
     private String status = "Pending";
+    private String selectedDate = "";
     private SessionPrefs prefs;
 
     @Nullable
@@ -52,8 +57,13 @@ public class ManualBillFragment extends Fragment {
         prefs = new SessionPrefs(requireContext());
         spinnerMode = view.findViewById(R.id.spinnerManualMode);
         spinnerImpl = view.findViewById(R.id.spinnerMbImplement);
+        spinnerShift = view.findViewById(R.id.spinnerMbShift);
+        spinnerSeason = view.findViewById(R.id.spinnerMbSeason);
+        btnDate = view.findViewById(R.id.btnMbDate);
+
         etName = view.findViewById(R.id.etMbFarmerName);
         etPhone = view.findViewById(R.id.etMbFarmerPhone);
+        etLocation = view.findViewById(R.id.etMbLocation);
         etPrimary = view.findViewById(R.id.etMbPrimaryQty);
         etSecondary = view.findViewById(R.id.etMbSecondaryQty);
         etRate = view.findViewById(R.id.etMbRate);
@@ -67,6 +77,19 @@ public class ManualBillFragment extends Fragment {
 
         spinnerMode.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, MODES));
         spinnerImpl.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, IMPLEMENTS));
+        spinnerShift.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SHIFTS));
+        spinnerSeason.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SEASONS));
+
+        selectedDate = FormatUtils.shortDateNow();
+        btnDate.setText("📅 " + selectedDate);
+        btnDate.setOnClickListener(v -> pickDate());
+
+        view.findViewById(R.id.btnMbGoHistory).setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).selectNavItem(R.id.nav_work_history);
+            }
+        });
+        view.findViewById(R.id.btnMbReset).setOnClickListener(v -> resetFields());
 
         TextWatcher watcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -89,11 +112,11 @@ public class ManualBillFragment extends Fragment {
                     etRate.setVisibility(View.VISIBLE);
                 } else if (pos == 1) {
                     etPrimary.setHint("Acres");
-                    etSecondary.setHint("Cents");
+                    etSecondary.setHint("Cents (0-99)");
                     etSecondary.setVisibility(View.VISIBLE);
                     etRate.setVisibility(View.VISIBLE);
                 } else {
-                    etPrimary.setHint("Fixed ₹ Amount");
+                    etPrimary.setHint("Fixed Contract ₹");
                     etSecondary.setVisibility(View.GONE);
                     etRate.setVisibility(View.GONE);
                 }
@@ -115,6 +138,28 @@ public class ManualBillFragment extends Fragment {
         btnPaid.setOnClickListener(v -> { status = "Paid"; updateStatusUi(); });
         btnSave.setOnClickListener(v -> submit());
 
+        updateStatusUi();
+        updateTotal();
+    }
+
+    private void pickDate() {
+        Calendar cal = Calendar.getInstance();
+        new DatePickerDialog(requireContext(), (dp, y, m, d) -> {
+            selectedDate = String.format(Locale.US, "%02d/%02d/%04d", d, m + 1, y);
+            btnDate.setText("📅 " + selectedDate);
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void resetFields() {
+        etName.setText("");
+        etPhone.setText("");
+        etLocation.setText("");
+        etPrimary.setText("1");
+        etSecondary.setText("30");
+        etExtra.setText("0");
+        etDiscount.setText("0");
+        etNotes.setText("");
+        status = "Pending";
         updateStatusUi();
         updateTotal();
     }
@@ -160,7 +205,7 @@ public class ManualBillFragment extends Fragment {
     }
 
     private void updateTotal() {
-        tvTotal.setText("Total: " + FormatUtils.formatCurrency(calculateFinalTotal()));
+        tvTotal.setText("Net Payable Amount: " + FormatUtils.formatCurrency(calculateFinalTotal()));
     }
 
     private void submit() {
@@ -191,11 +236,13 @@ public class ManualBillFragment extends Fragment {
         bill.customerPhone = "+91" + FormatUtils.cleanNational10Digits(phone);
         bill.driverName = u != null ? u.name : "Operator";
         bill.workType = IMPLEMENTS[spinnerImpl.getSelectedItemPosition()];
+        bill.location = etLocation.getText().toString().trim();
+        bill.season = SEASONS[spinnerSeason.getSelectedItemPosition()];
         bill.ratePerHour = (int) Math.round(parseD(etRate));
         bill.totalAmount = totalAmt;
         bill.status = status;
         bill.notes = etNotes.getText().toString().trim();
-        bill.date = FormatUtils.shortDateNow();
+        bill.date = selectedDate + " (" + SHIFTS[spinnerShift.getSelectedItemPosition()] + ")";
         bill.createdAtMs = System.currentTimeMillis();
 
         if (mode == 0) {
@@ -216,9 +263,7 @@ public class ManualBillFragment extends Fragment {
             }
         });
 
-        etName.setText("");
-        etPhone.setText("");
-        etNotes.setText("");
+        resetFields();
         if (getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).refreshMenuLabelsAndCounts();
             ((MainActivity) getActivity()).selectNavItem(R.id.nav_work_history);
