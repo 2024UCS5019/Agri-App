@@ -30,6 +30,7 @@ public class AgriLocalDb extends SQLiteOpenHelper {
 
     private AgriLocalDb(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
+        setWriteAheadLoggingEnabled(true);
     }
 
     @Override
@@ -104,6 +105,10 @@ public class AgriLocalDb extends SQLiteOpenHelper {
                 "cost TEXT," +
                 "created_at_ms INTEGER" +
                 ")");
+
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_bills_created ON bills(created_at_ms DESC)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_bills_bill_id ON bills(bill_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_drivers_email ON drivers(driver_email)");
     }
 
     @Override
@@ -341,11 +346,29 @@ public class AgriLocalDb extends SQLiteOpenHelper {
     // ── LOCAL ACCOUNTS (Offline fallback + Driver-only enforcement) ──
     public synchronized void saveLocalAccount(Models.User user, String password) {
         if (user == null || user.email == null || user.email.trim().isEmpty()) return;
+        String cleanEmail = user.email.trim().toLowerCase(Locale.US);
         SQLiteDatabase db = getWritableDatabase();
+
+        // Never overwrite an existing saved password with empty string "" when updating profile or Google link
+        String finalPassword = (password != null && !password.isEmpty()) ? password : "";
+        if (finalPassword.isEmpty()) {
+            Cursor c = db.rawQuery("SELECT password FROM local_accounts WHERE email = ? LIMIT 1", new String[]{cleanEmail});
+            try {
+                if (c.moveToFirst()) {
+                    String existingPwd = c.getString(0);
+                    if (existingPwd != null && !existingPwd.isEmpty()) {
+                        finalPassword = existingPwd;
+                    }
+                }
+            } finally {
+                c.close();
+            }
+        }
+
         ContentValues cv = new ContentValues();
-        cv.put("email", user.email.trim().toLowerCase(Locale.US));
+        cv.put("email", cleanEmail);
         cv.put("name", user.name != null ? user.name : "");
-        cv.put("password", password != null ? password : "");
+        cv.put("password", finalPassword);
         String role = user.isProvisionedDriver ? "Driver" : (user.role != null ? user.role : "Driver");
         cv.put("role", role);
         cv.put("is_provisioned_driver", user.isProvisionedDriver ? 1 : 0);
@@ -356,14 +379,14 @@ public class AgriLocalDb extends SQLiteOpenHelper {
     }
 
     public synchronized Models.User authenticateLocalAccount(String email, String password) {
-        if (email == null || password == null) return null;
+        if (email == null || password == null || password.isEmpty()) return null;
         String cleanEmail = email.trim().toLowerCase(Locale.US);
         SQLiteDatabase db = getReadableDatabase();
         Cursor c = db.rawQuery("SELECT * FROM local_accounts WHERE email = ?", new String[]{cleanEmail});
         try {
             if (c.moveToFirst()) {
                 String savedPwd = c.getString(c.getColumnIndexOrThrow("password"));
-                if (!password.equals(savedPwd)) return null;
+                if (savedPwd == null || savedPwd.isEmpty() || !password.equals(savedPwd)) return null;
                 return cursorToLocalUser(c, cleanEmail);
             }
         } finally {

@@ -84,14 +84,22 @@ public class FormatUtils {
 
     public static void sendSmsInvoice(Context ctx, Models.Bill bill, String serviceName) {
         String nat = cleanNational10Digits(bill.customerPhone);
-        String target = nat.length() == 10 ? "+91" + nat : bill.customerPhone;
+        String target = nat.length() == 10 ? "+91" + nat : (bill.customerPhone != null ? bill.customerPhone : "");
+        String body = buildInvoiceText(bill, serviceName);
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("sms:" + Uri.encode(target)));
-            intent.putExtra("sms_body", buildInvoiceText(bill, serviceName));
+            Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(target)));
+            intent.putExtra("sms_body", body);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(ctx, "No SMS app found", Toast.LENGTH_SHORT).show();
+            try {
+                Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse("sms:" + Uri.encode(target)));
+                fallback.putExtra("sms_body", body);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(fallback);
+            } catch (Exception ex) {
+                Toast.makeText(ctx, "No SMS app found", Toast.LENGTH_SHORT).show();
+            }
         }
     }
 

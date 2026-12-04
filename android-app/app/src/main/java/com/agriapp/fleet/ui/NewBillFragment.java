@@ -154,6 +154,12 @@ public class NewBillFragment extends Fragment {
         persistFormToState();
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        handler.removeCallbacksAndMessages(null);
+    }
+
     private void populateFieldsFromState(Models.User user) {
         suppressRateAutoChange = true;
         etFarmerName.setText(state.customerName);
@@ -190,10 +196,21 @@ public class NewBillFragment extends Fragment {
             }
         }
         spinnerSpringTines.setSelection(tineIdx);
-        etHourlyRate.setText(String.valueOf(state.hourlyRate > 0 ? state.hourlyRate : 900));
+
+        int seasonIdx = 0;
+        if (state.season != null && !state.season.isEmpty()) {
+            for (int i = 0; i < SEASONS.length; i++) {
+                if (SEASONS[i].equalsIgnoreCase(state.season)) {
+                    seasonIdx = i;
+                    break;
+                }
+            }
+        }
+        spinnerSeason.setSelection(seasonIdx);
+
+        etHourlyRate.setText(String.valueOf(state.hourlyRate > 0 ? state.hourlyRate : prefs.getDefaultRate()));
         updatePaymentButtons();
         updatePhoneDigitCounter();
-        suppressRateAutoChange = false;
     }
 
     private void attachListeners() {
@@ -218,12 +235,13 @@ public class NewBillFragment extends Fragment {
         spinnerImplement.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                if (suppressRateAutoChange) {
+                    suppressRateAutoChange = false;
+                    return;
+                }
                 state.selectedWork = IMPLEMENTS[pos];
                 layoutSpringTines.setVisibility("Spring Cultivator".equals(state.selectedWork) ? View.VISIBLE : View.GONE);
-                if (!suppressRateAutoChange) {
-                    etHourlyRate.setText(String.valueOf(DEFAULT_RATES[pos]));
-                }
-                suppressRateAutoChange = false;
+                etHourlyRate.setText(String.valueOf(DEFAULT_RATES[pos]));
                 updateClockUi();
             }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
@@ -567,8 +585,10 @@ public class NewBillFragment extends Fragment {
         Models.Bill bill = buildBillPayload(combinedSecs, combinedAmt);
         boolean isUpdate = state.continuedFromBillId != null && !state.continuedFromBillId.trim().isEmpty();
 
+        btnSave.setEnabled(false);
         AgriCloudSync.saveOrUpdateBill(requireContext(), bill, isUpdate, (online, msg) -> {
             if (isAdded()) {
+                btnSave.setEnabled(true);
                 Toast.makeText(requireContext(), "✅ " + bill.billId + " " + msg, Toast.LENGTH_SHORT).show();
             }
         });

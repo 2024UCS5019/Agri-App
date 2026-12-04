@@ -1,6 +1,11 @@
 package com.agriapp.fleet.data;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -27,8 +32,26 @@ public class AgriCloudSync {
     public static final String API_BASE = "https://agri-backend-olr3.onrender.com/api";
     public static final String AI_CHAT_URL = "https://agri-app-ds2j.vercel.app/api/ai-chat";
 
-    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(4);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    public static boolean isNetworkAvailable(Context ctx) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network nw = cm.getActiveNetwork();
+                if (nw == null) return false;
+                NetworkCapabilities caps = cm.getNetworkCapabilities(nw);
+                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            } else {
+                NetworkInfo info = cm.getActiveNetworkInfo();
+                return info != null && info.isConnected();
+            }
+        } catch (Exception e) {
+            return true;
+        }
+    }
 
     public interface AuthCallback {
         void onResult(boolean success, Models.User user, String message);
@@ -384,6 +407,12 @@ public class AgriCloudSync {
     // ── FULL SYNC WITH CLOUD (Push pending + Pull latest) ──
     public static void syncAll(Context ctx, Models.User currentUser, SyncCallback cb) {
         EXECUTOR.execute(() -> {
+            if (!isNetworkAvailable(ctx)) {
+                if (cb != null) {
+                    MAIN.post(() -> cb.onComplete(false, "Offline mode — local SQLite ready"));
+                }
+                return;
+            }
             AgriLocalDb db = AgriLocalDb.getInstance(ctx);
             boolean syncedAny = false;
             try {
@@ -602,36 +631,40 @@ public class AgriCloudSync {
     }
 
     private static HttpResult request(String method, String urlStr, String jsonBody, String token) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setRequestMethod(method);
-        conn.setConnectTimeout(9000);
-        conn.setReadTimeout(12000);
-        conn.setRequestProperty("Content-Type", "application/json");
-        conn.setRequestProperty("Accept", "application/json");
-        if (token != null && !token.trim().isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + token);
-        }
-        if (jsonBody != null) {
-            conn.setDoOutput(true);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(9000);
+            conn.setReadTimeout(12000);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("Accept", "application/json");
+            if (token != null && !token.trim().isEmpty()) {
+                conn.setRequestProperty("Authorization", "Bearer " + token);
             }
-        }
-        int code = conn.getResponseCode();
-        InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
-        StringBuilder sb = new StringBuilder();
-        if (is != null) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
+            if (jsonBody != null) {
+                conn.setDoOutput(true);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
                 }
             }
+            int code = conn.getResponseCode();
+            InputStream is = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+            StringBuilder sb = new StringBuilder();
+            if (is != null) {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        sb.append(line);
+                    }
+                }
+            }
+            HttpResult res = new HttpResult();
+            res.code = code;
+            res.body = sb.toString();
+            return res;
+        } finally {
+            if (conn != null) conn.disconnect();
         }
-        conn.disconnect();
-        HttpResult res = new HttpResult();
-        res.code = code;
-        res.body = sb.toString();
-        return res;
     }
 }

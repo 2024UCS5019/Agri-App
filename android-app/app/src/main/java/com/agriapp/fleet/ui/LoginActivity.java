@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.Patterns;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
@@ -198,7 +199,7 @@ public class LoginActivity extends AppCompatActivity {
                 .setView(wrap)
                 .setPositiveButton("Continue", (d, w) -> {
                     String entered = input.getText().toString().trim();
-                    if (!entered.contains("@")) {
+                    if (!Patterns.EMAIL_ADDRESS.matcher(entered).matches()) {
                         showStatus("Please enter a valid Google email.", false);
                         return;
                     }
@@ -270,7 +271,7 @@ public class LoginActivity extends AppCompatActivity {
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString();
 
-        if (email.isEmpty() || !email.contains("@")) {
+        if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             showStatus("Please enter a valid email address.", false);
             return;
         }

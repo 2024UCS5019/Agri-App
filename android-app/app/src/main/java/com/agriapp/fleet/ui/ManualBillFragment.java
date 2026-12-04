@@ -44,6 +44,7 @@ public class ManualBillFragment extends Fragment {
     private TextView tvTotal;
     private String status = "Pending";
     private String selectedDate = "";
+    private boolean ignoreInitialImplEvent = true;
     private SessionPrefs prefs;
 
     @Nullable
@@ -79,6 +80,16 @@ public class ManualBillFragment extends Fragment {
         spinnerImpl.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, IMPLEMENTS));
         spinnerShift.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SHIFTS));
         spinnerSeason.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SEASONS));
+
+        String defImpl = prefs.getDefaultImplement();
+        for (int i = 0; i < IMPLEMENTS.length; i++) {
+            if (IMPLEMENTS[i].equalsIgnoreCase(defImpl)) {
+                spinnerImpl.setSelection(i);
+                break;
+            }
+        }
+        etRate.setText(String.valueOf(prefs.getDefaultRate()));
+        ignoreInitialImplEvent = true;
 
         selectedDate = FormatUtils.shortDateNow();
         btnDate.setText("📅 " + selectedDate);
@@ -128,6 +139,10 @@ public class ManualBillFragment extends Fragment {
         spinnerImpl.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View v, int pos, long id) {
+                if (ignoreInitialImplEvent) {
+                    ignoreInitialImplEvent = false;
+                    return;
+                }
                 etRate.setText(String.valueOf(DEFAULT_RATES[pos]));
                 updateTotal();
             }
@@ -257,8 +272,10 @@ public class ManualBillFragment extends Fragment {
             bill.durationFormatted = "Contract Fixed";
         }
 
+        btnSave.setEnabled(false);
         AgriCloudSync.saveOrUpdateBill(requireContext(), bill, false, (online, msg) -> {
             if (isAdded()) {
+                btnSave.setEnabled(true);
                 Toast.makeText(requireContext(), "✅ " + bill.billId + " " + msg, Toast.LENGTH_SHORT).show();
             }
         });
