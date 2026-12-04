@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -61,6 +62,8 @@ public class MainActivity extends AppCompatActivity {
                 prefs.isDarkMode() ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
         );
         super.onCreate(savedInstanceState);
+        // Explicitly allow screenshots on all dashboard screens
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
         currentUser = prefs.getUser();
         if (currentUser == null || currentUser.email == null || currentUser.email.trim().isEmpty()) {
@@ -105,6 +108,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         hudHandler.removeCallbacks(hudTicker);
         hudHandler.post(hudTicker);
     }

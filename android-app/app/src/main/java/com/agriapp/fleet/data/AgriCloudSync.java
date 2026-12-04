@@ -140,6 +140,109 @@ public class AgriCloudSync {
         });
     }
 
+    public interface GoogleAuthCallback {
+        void onResult(boolean needsRoleChoice, Models.User user, String message);
+    }
+
+    // ── CONTINUE WITH GOOGLE (Native Account Picker + Provisioned Driver Lock + Offline-First) ──
+    public static void signInWithPickedGoogleEmail(Context ctx, String email, GoogleAuthCallback cb) {
+        final String cleanEmail = email != null ? email.trim().toLowerCase(Locale.US) : "";
+        EXECUTOR.execute(() -> {
+            if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
+                MAIN.post(() -> cb.onResult(false, null, "Valid Google email is required."));
+                return;
+            }
+            AgriLocalDb db = AgriLocalDb.getInstance(ctx);
+
+            // Check online provisioned driver list too if internet is available
+            try {
+                HttpResult drvRes = request("GET", API_BASE + "/drivers", null, null);
+                if (drvRes.code >= 200 && drvRes.code < 300) {
+                    JSONObject data = new JSONObject(drvRes.body);
+                    JSONArray arr = data.optJSONArray("drivers");
+                    if (arr != null) {
+                        List<Models.Driver> cloudDrivers = new ArrayList<>();
+                        for (int i = 0; i < arr.length(); i++) {
+                            cloudDrivers.add(parseDriver(arr.getJSONObject(i)));
+                        }
+                        db.mergeCloudDrivers(cloudDrivers);
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            // 1. Strict Driver-only check for Owner-provisioned driver accounts
+            Models.Driver provisioned = db.getProvisionedDriverByEmail(cleanEmail);
+            if (provisioned != null || db.isProvisionedDriverEmail(cleanEmail)) {
+                Models.User drv = new Models.User();
+                drv.id = "drv_" + cleanEmail.hashCode();
+                drv.email = cleanEmail;
+                drv.name = (provisioned != null && provisioned.name != null && !provisioned.name.trim().isEmpty())
+                        ? provisioned.name.trim()
+                        : cleanEmail.split("@")[0];
+                drv.role = "Driver";
+                drv.isProvisionedDriver = true;
+                drv.phone = provisioned != null ? provisioned.phone : "";
+                drv.tractorModel = provisioned != null ? provisioned.assignedTractor : "";
+                drv.licenseNumber = provisioned != null ? provisioned.licenseNumber : "";
+                drv.token = "google_native_token";
+                db.saveLocalAccount(drv, "");
+                new SessionPrefs(ctx).saveUser(drv);
+                MAIN.post(() -> cb.onResult(false, drv, "Signed in as Driver (" + cleanEmail + ")"));
+                return;
+            }
+
+            // 2. Existing local Google/operator account
+            Models.User existing = db.getLocalAccountByEmail(cleanEmail);
+            if (existing != null && existing.role != null && !existing.role.trim().isEmpty()) {
+                new SessionPrefs(ctx).saveUser(existing);
+                MAIN.post(() -> cb.onResult(false, existing, "Signed in with Google (" + cleanEmail + ")"));
+                return;
+            }
+
+            // 3. First-time Google user on this device -> ask Owner / Driver role
+            Models.User pending = new Models.User();
+            pending.id = "google_" + cleanEmail.hashCode();
+            pending.email = cleanEmail;
+            pending.name = formatNameFromEmail(cleanEmail);
+            pending.role = "";
+            MAIN.post(() -> cb.onResult(true, pending, "Choose your Agri-App role to continue."));
+        });
+    }
+
+    public static void completeGoogleProfile(Context ctx, String email, String name, String role, AuthCallback cb) {
+        final String cleanEmail = email.trim().toLowerCase(Locale.US);
+        EXECUTOR.execute(() -> {
+            AgriLocalDb db = AgriLocalDb.getInstance(ctx);
+            boolean provisioned = db.isProvisionedDriverEmail(cleanEmail);
+            Models.User u = new Models.User();
+            u.id = "google_" + cleanEmail.hashCode();
+            u.email = cleanEmail;
+            u.name = (name != null && !name.trim().isEmpty()) ? name.trim() : formatNameFromEmail(cleanEmail);
+            u.isProvisionedDriver = provisioned;
+            u.role = provisioned ? "Driver" : ("Owner".equalsIgnoreCase(role) ? "Owner" : "Driver");
+            u.token = "google_native_token";
+            db.saveLocalAccount(u, "");
+            new SessionPrefs(ctx).saveUser(u);
+            MAIN.post(() -> cb.onResult(true, u, "Welcome, " + u.name + "!"));
+        });
+    }
+
+    private static String formatNameFromEmail(String email) {
+        if (email == null || !email.contains("@")) return "Operator";
+        String local = email.substring(0, email.indexOf('@')).replaceAll("[._-]+", " ").trim();
+        if (local.isEmpty()) return "Operator";
+        String[] parts = local.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" ");
+            sb.append(Character.toUpperCase(p.charAt(0)));
+            if (p.length() > 1) sb.append(p.substring(1));
+        }
+        return sb.length() > 0 ? sb.toString() : "Operator";
+    }
+    }
+
     // ── SAVE BILL (Offline SQLite immediately + background Cloud Sync) ──
     public static void saveOrUpdateBill(Context ctx, Models.Bill bill, boolean isUpdate, SyncCallback cb) {
         bill.pendingSync = true;

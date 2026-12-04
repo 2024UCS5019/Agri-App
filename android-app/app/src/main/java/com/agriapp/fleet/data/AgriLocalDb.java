@@ -364,22 +364,64 @@ public class AgriLocalDb extends SQLiteOpenHelper {
             if (c.moveToFirst()) {
                 String savedPwd = c.getString(c.getColumnIndexOrThrow("password"));
                 if (!password.equals(savedPwd)) return null;
-                Models.User u = new Models.User();
-                u.id = "loc_" + cleanEmail.hashCode();
-                u.email = cleanEmail;
-                u.name = c.getString(c.getColumnIndexOrThrow("name"));
-                u.isProvisionedDriver = c.getInt(c.getColumnIndexOrThrow("is_provisioned_driver")) == 1;
-                u.role = u.isProvisionedDriver ? "Driver" : c.getString(c.getColumnIndexOrThrow("role"));
-                u.phone = c.getString(c.getColumnIndexOrThrow("phone"));
-                u.tractorModel = c.getString(c.getColumnIndexOrThrow("tractor_model"));
-                u.licenseNumber = c.getString(c.getColumnIndexOrThrow("license_number"));
-                u.token = "local_offline_token";
-                return u;
+                return cursorToLocalUser(c, cleanEmail);
             }
         } finally {
             c.close();
         }
         return null;
+    }
+
+    public synchronized Models.User getLocalAccountByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) return null;
+        String cleanEmail = email.trim().toLowerCase(Locale.US);
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT * FROM local_accounts WHERE email = ?", new String[]{cleanEmail});
+        try {
+            if (c.moveToFirst()) {
+                return cursorToLocalUser(c, cleanEmail);
+            }
+        } finally {
+            c.close();
+        }
+        return null;
+    }
+
+    public synchronized Models.Driver getProvisionedDriverByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) return null;
+        String clean = email.trim().toLowerCase(Locale.US);
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT * FROM drivers WHERE driver_email = ? LIMIT 1", new String[]{clean});
+        try {
+            if (c.moveToFirst()) {
+                Models.Driver d = new Models.Driver();
+                d.localId = c.getString(c.getColumnIndexOrThrow("local_id"));
+                d.remoteId = c.getString(c.getColumnIndexOrThrow("remote_id"));
+                d.name = c.getString(c.getColumnIndexOrThrow("name"));
+                d.phone = c.getString(c.getColumnIndexOrThrow("phone"));
+                d.licenseNumber = c.getString(c.getColumnIndexOrThrow("license_number"));
+                d.assignedTractor = c.getString(c.getColumnIndexOrThrow("assigned_tractor"));
+                d.driverEmail = c.getString(c.getColumnIndexOrThrow("driver_email"));
+                return d;
+            }
+        } finally {
+            c.close();
+        }
+        return null;
+    }
+
+    private Models.User cursorToLocalUser(Cursor c, String cleanEmail) {
+        Models.User u = new Models.User();
+        u.id = "loc_" + cleanEmail.hashCode();
+        u.email = cleanEmail;
+        u.name = c.getString(c.getColumnIndexOrThrow("name"));
+        u.isProvisionedDriver = c.getInt(c.getColumnIndexOrThrow("is_provisioned_driver")) == 1;
+        u.role = u.isProvisionedDriver ? "Driver" : c.getString(c.getColumnIndexOrThrow("role"));
+        u.phone = c.getString(c.getColumnIndexOrThrow("phone"));
+        u.tractorModel = c.getString(c.getColumnIndexOrThrow("tractor_model"));
+        u.licenseNumber = c.getString(c.getColumnIndexOrThrow("license_number"));
+        u.token = "local_offline_token";
+        return u;
     }
 
     public synchronized boolean isProvisionedDriverEmail(String email) {
