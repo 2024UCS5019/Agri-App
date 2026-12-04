@@ -5,11 +5,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +17,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -37,14 +38,58 @@ import com.agriapp.fleet.ui.SettingsFragment;
 import com.agriapp.fleet.ui.WorkHistoryFragment;
 import com.agriapp.fleet.util.AppLang;
 import com.agriapp.fleet.util.FormatUtils;
-import com.google.android.material.navigation.NavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
     private DrawerLayout drawerLayout;
-    private NavigationView navigationView;
     private TextView tvTopTitle, tvSyncBadge, tvHudTitle, tvHudSubtitle;
+    private TextView tvNavHistoryBadge, tvNavFooterAvatar, tvNavFooterName, tvNavFooterRole;
     private LinearLayout hudBanner;
+
+    private static final int[] NAV_ROW_IDS = {
+            R.id.nav_new_bill,
+            R.id.nav_manual_bill,
+            R.id.nav_work_history,
+            R.id.nav_analytics,
+            R.id.nav_profile_fleet,
+            R.id.nav_manage_drivers,
+            R.id.nav_ai_chat,
+            R.id.nav_owner_ai_hub,
+            R.id.nav_settings
+    };
+    private static final int[] NAV_ICON_IDS = {
+            R.id.icon_nav_new_bill,
+            R.id.icon_nav_manual_bill,
+            R.id.icon_nav_work_history,
+            R.id.icon_nav_analytics,
+            R.id.icon_nav_profile_fleet,
+            R.id.icon_nav_manage_drivers,
+            R.id.icon_nav_ai_chat,
+            R.id.icon_nav_owner_ai_hub,
+            R.id.icon_nav_settings
+    };
+    private static final int[] NAV_LABEL_IDS = {
+            R.id.label_nav_new_bill,
+            R.id.label_nav_manual_bill,
+            R.id.label_nav_work_history,
+            R.id.label_nav_analytics,
+            R.id.label_nav_profile_fleet,
+            R.id.label_nav_manage_drivers,
+            R.id.label_nav_ai_chat,
+            R.id.label_nav_owner_ai_hub,
+            R.id.label_nav_settings
+    };
+    private static final String[] NAV_LANG_KEYS = {
+            "nav_new_bill",
+            "nav_manual_bill",
+            "nav_work_history",
+            "nav_analytics",
+            "nav_profile_fleet",
+            "nav_manage_drivers",
+            "nav_ai_chat",
+            "nav_owner_ai_hub",
+            "nav_settings"
+    };
 
     private SessionPrefs prefs;
     private Models.User currentUser;
@@ -83,15 +128,24 @@ public class MainActivity extends AppCompatActivity {
         }
 
         drawerLayout = findViewById(R.id.drawerLayout);
-        navigationView = findViewById(R.id.navigationView);
         tvTopTitle = findViewById(R.id.tvTopTitle);
         tvSyncBadge = findViewById(R.id.tvSyncBadge);
         hudBanner = findViewById(R.id.hudBanner);
         tvHudTitle = findViewById(R.id.tvHudTitle);
         tvHudSubtitle = findViewById(R.id.tvHudSubtitle);
+        tvNavHistoryBadge = findViewById(R.id.tvNavHistoryBadge);
+        tvNavFooterAvatar = findViewById(R.id.tvNavFooterAvatar);
+        tvNavFooterName = findViewById(R.id.tvNavFooterName);
+        tvNavFooterRole = findViewById(R.id.tvNavFooterRole);
 
         ImageButton btnOpenDrawer = findViewById(R.id.btnOpenDrawer);
         btnOpenDrawer.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+
+        findViewById(R.id.btnCloseDrawer).setOnClickListener(v -> drawerLayout.closeDrawer(GravityCompat.START));
+        findViewById(R.id.cardDrawerFooterUser).setOnClickListener(v -> {
+            drawerLayout.closeDrawer(GravityCompat.START);
+            selectNavItem(R.id.nav_profile_fleet);
+        });
 
         Button btnHudOpenBill = findViewById(R.id.btnHudOpenBill);
         btnHudOpenBill.setOnClickListener(v -> selectNavItem(R.id.nav_new_bill));
@@ -124,23 +178,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupDrawerHeaderAndPermissions() {
-        View header = navigationView.getHeaderView(0);
-        if (header != null && currentUser != null) {
-            TextView tvName = header.findViewById(R.id.navHeaderName);
-            TextView tvRole = header.findViewById(R.id.navHeaderRole);
-            tvName.setText(currentUser.name != null && !currentUser.name.isEmpty() ? currentUser.name : "Operator");
-            tvRole.setText(currentUser.isOwner() ? "Tractor Owner • Offline + Sync" : "Tractor Driver • Offline + Sync");
+        if (currentUser != null) {
+            String displayName = (currentUser.name != null && !currentUser.name.trim().isEmpty())
+                    ? currentUser.name.trim() : "Operator";
+            tvNavFooterAvatar.setText(String.valueOf(Character.toUpperCase(displayName.charAt(0))));
+            tvNavFooterName.setText(displayName + " •");
+            tvNavFooterRole.setText(currentUser.isOwner() ? "🛡️ Tractor Owner" : "🛡️ Tractor Driver");
         }
 
         // Provisioned drivers & drivers can NEVER see Manage Drivers or Owner AI Hub
-        MenuItem driversItem = navigationView.getMenu().findItem(R.id.nav_manage_drivers);
-        if (driversItem != null) {
-            driversItem.setVisible(currentUser != null && currentUser.isOwner());
-        }
-        MenuItem ownerHubItem = navigationView.getMenu().findItem(R.id.nav_owner_ai_hub);
-        if (ownerHubItem != null) {
-            ownerHubItem.setVisible(currentUser != null && currentUser.isOwner());
-        }
+        boolean isOwner = currentUser != null && currentUser.isOwner();
+        findViewById(R.id.nav_manage_drivers).setVisibility(isOwner ? View.VISIBLE : View.GONE);
+        findViewById(R.id.nav_owner_ai_hub).setVisibility(isOwner ? View.VISIBLE : View.GONE);
         refreshMenuLabelsAndCounts();
     }
 
@@ -149,33 +198,57 @@ public class MainActivity extends AppCompatActivity {
         String driverFilter = (currentUser != null && !currentUser.isOwner()) ? currentUser.name : null;
         int billCount = AgriLocalDb.getInstance(this).getBills(driverFilter).size();
 
-        setMenuTitle(R.id.nav_new_bill, AppLang.t(lang, "nav_new_bill"));
-        setMenuTitle(R.id.nav_manual_bill, AppLang.t(lang, "nav_manual_bill"));
-        setMenuTitle(R.id.nav_work_history, AppLang.t(lang, "nav_work_history") + " (" + billCount + ")");
-        setMenuTitle(R.id.nav_analytics, AppLang.t(lang, "nav_analytics"));
-        setMenuTitle(R.id.nav_profile_fleet, AppLang.t(lang, "nav_profile_fleet"));
-        setMenuTitle(R.id.nav_manage_drivers, AppLang.t(lang, "nav_manage_drivers"));
-        setMenuTitle(R.id.nav_ai_chat, AppLang.t(lang, "nav_ai_chat"));
-        setMenuTitle(R.id.nav_owner_ai_hub, AppLang.t(lang, "nav_owner_ai_hub"));
-        setMenuTitle(R.id.nav_settings, AppLang.t(lang, "nav_settings"));
-    }
-
-    private void setMenuTitle(int itemId, String title) {
-        MenuItem item = navigationView.getMenu().findItem(itemId);
-        if (item != null) item.setTitle(title);
+        for (int i = 0; i < NAV_LABEL_IDS.length; i++) {
+            TextView tv = findViewById(NAV_LABEL_IDS[i]);
+            if (tv != null) {
+                tv.setText(AppLang.t(lang, NAV_LANG_KEYS[i]));
+            }
+        }
+        if (tvNavHistoryBadge != null) {
+            tvNavHistoryBadge.setText(String.valueOf(billCount));
+        }
+        highlightActiveDrawerRow(currentNavId);
     }
 
     private void setupNavigationMenu() {
-        navigationView.setNavigationItemSelectedListener(item -> {
-            drawerLayout.closeDrawer(GravityCompat.START);
-            selectNavItem(item.getItemId());
-            return true;
-        });
+        for (int navId : NAV_ROW_IDS) {
+            View row = findViewById(navId);
+            if (row != null) {
+                row.setOnClickListener(v -> {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                    selectNavItem(navId);
+                });
+            }
+        }
+    }
+
+    private void highlightActiveDrawerRow(int activeId) {
+        int activeColor = ContextCompat.getColor(this, R.color.brand_green_dark);
+        int normalText = ContextCompat.getColor(this, R.color.text_primary);
+        int normalIcon = ContextCompat.getColor(this, R.color.text_secondary);
+
+        for (int i = 0; i < NAV_ROW_IDS.length; i++) {
+            boolean active = (NAV_ROW_IDS[i] == activeId);
+            View row = findViewById(NAV_ROW_IDS[i]);
+            ImageView icon = findViewById(NAV_ICON_IDS[i]);
+            TextView label = findViewById(NAV_LABEL_IDS[i]);
+            if (row != null) {
+                if (active) row.setBackgroundResource(R.drawable.bg_nav_active_2060);
+                else row.setBackgroundColor(0x00000000);
+            }
+            if (icon != null) {
+                icon.setColorFilter(active ? activeColor : normalIcon);
+            }
+            if (label != null) {
+                label.setTextColor(active ? activeColor : normalText);
+                label.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            }
+        }
     }
 
     public void selectNavItem(int navId) {
         currentNavId = navId;
-        navigationView.setCheckedItem(navId);
+        highlightActiveDrawerRow(navId);
         String lang = prefs.getLanguage();
 
         Fragment fragment;

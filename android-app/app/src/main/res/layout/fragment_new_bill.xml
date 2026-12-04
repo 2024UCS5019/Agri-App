@@ -491,10 +491,12 @@
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/brand_green"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="▶ Start Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -504,10 +506,12 @@
                         android:layout_marginHorizontal="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/amber_accent"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="⏸ Stop Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -517,10 +521,12 @@
                         android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/rose_accent"
+                        android:maxLines="1"
+                        android:paddingHorizontal="4dp"
                         android:text="■ End Work"
                         android:textAllCaps="false"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
