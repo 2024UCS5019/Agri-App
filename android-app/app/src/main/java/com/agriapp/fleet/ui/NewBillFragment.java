@@ -353,6 +353,15 @@ public class NewBillFragment extends Fragment {
         btnStop.setEnabled(locked);
         btnReset.setEnabled(!locked);
         btnExitContinue.setEnabled(!locked);
+        if (workEnded) {
+            btnSave.setText("Save & Dispatch Invoice →");
+            btnSave.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    getResources().getColor(R.color.brand_green)));
+        } else {
+            btnSave.setText("🔒 Click \"End Work\" Above to Unlock Invoice");
+            btnSave.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    getResources().getColor(R.color.text_secondary)));
+        }
     }
 
     private boolean validateFarmer() {

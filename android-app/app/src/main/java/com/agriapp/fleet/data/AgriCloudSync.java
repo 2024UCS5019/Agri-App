@@ -457,6 +457,10 @@ public class AgriCloudSync {
     }
 
     // ── AI CHAT (Cloud when online, OfflineAgriAdvisor when offline) ──
+    public static void askAi(Context ctx, String question, AiCallback cb) {
+        askAi(ctx, question, null, null, null, null, cb);
+    }
+
     public static void askAi(Context ctx, String question, String attachmentName, String attachmentDataUrl, String attachmentKind, String attachmentText, AiCallback cb) {
         EXECUTOR.execute(() -> {
             Models.User user = new SessionPrefs(ctx).getUser();

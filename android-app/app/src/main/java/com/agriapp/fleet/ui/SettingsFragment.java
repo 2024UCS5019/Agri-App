@@ -179,7 +179,7 @@ public class SettingsFragment extends Fragment {
         String q = (model.isEmpty() ? "Tractor" : model) + ": " + (prompt.isEmpty() ? "Fuel and rate recommendation" : prompt);
         tvAiOutput.setVisibility(View.VISIBLE);
         tvAiOutput.setText("Analyzing " + (model.isEmpty() ? "tractor" : model) + "...");
-        AgriCloudSync.askAi(requireContext(), q, null, (reply, fromCloud) -> {
+        AgriCloudSync.askAi(requireContext(), q, (reply, fromCloud) -> {
             if (!isAdded()) return;
             tvAiOutput.setText(reply.answer != null ? reply.answer : "No advice returned.");
         });

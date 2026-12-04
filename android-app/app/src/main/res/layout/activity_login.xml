@@ -309,15 +309,11 @@
                         android:orientation="horizontal"
                         android:paddingHorizontal="16dp">
 
-                        <TextView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:background="@color/brand_green_soft"
-                            android:gravity="center"
-                            android:text="G"
-                            android:textColor="@color/brand_green_dark"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:contentDescription="Google"
+                            android:src="@drawable/ic_google_g" />
 
                         <TextView
                             android:layout_width="wrap_content"

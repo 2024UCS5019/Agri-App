@@ -138,7 +138,7 @@ public class OwnerAiHubFragment extends Fragment {
             question = "Give a strategic diesel & revenue optimization plan for my fleet.";
         }
         tvAiResponse.setText("Analyzing fleet telemetry...");
-        AgriCloudSync.askAi(requireContext(), question, null, (reply, fromCloud) -> {
+        AgriCloudSync.askAi(requireContext(), question, (reply, fromCloud) -> {
             if (!isAdded()) return;
             StringBuilder out = new StringBuilder();
             out.append(reply.answer != null ? reply.answer : "");
