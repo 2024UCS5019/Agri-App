@@ -40,6 +40,14 @@ const userSchema = new mongoose.Schema({
     enum: ['Driver', 'Owner', 'Operator', 'Farmer', null],
     default: 'Driver'
   },
+  isProvisionedDriver: {
+    type: Boolean,
+    default: false
+  },
+  provisionedByOwner: {
+    type: String,
+    default: ''
+  },
   authProvider: {
     type: String,
     enum: ['local', 'google'],

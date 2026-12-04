@@ -10,6 +10,16 @@ const driverSchema = new mongoose.Schema({
     type: String,
     required: false
   },
+  driverEmail: {
+    type: String,
+    trim: true,
+    lowercase: true,
+    default: ''
+  },
+  hasLoginAccount: {
+    type: Boolean,
+    default: false
+  },
   name: {
     type: String,
     required: [true, 'Driver name is required'],

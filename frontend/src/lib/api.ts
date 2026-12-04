@@ -159,21 +159,37 @@ export const authAPI = {
       }
       return result;
     } catch {
-      // Decode JWT payload locally for safe preview if backend is offline in development
+      // Decode JWT payload locally ONLY as offline fallback — never grant Owner role automatically
       try {
         const parts = credential.split('.');
         if (parts.length === 3) {
           const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const cleanEmail = (payload.email || '').trim().toLowerCase();
+          const driversList = getLocalDrivers();
+          const matchedDriver = driversList.find(
+            (d) => (d.driverEmail || '').trim().toLowerCase() === cleanEmail
+          );
+          const registered = JSON.parse(localStorage.getItem('agri_registered_users') || '[]');
+          const matchedRegistered = registered.find(
+            (u: User) => (u.email || '').trim().toLowerCase() === cleanEmail
+          );
+
+          const isProvisioned = Boolean(matchedDriver || matchedRegistered?.isProvisionedDriver);
+          const resolvedRole: User['role'] | undefined = isProvisioned
+            ? 'Driver'
+            : matchedRegistered?.role;
+
           const user: User = {
-            name: payload.name || payload.email.split('@')[0],
+            name: matchedDriver?.name || matchedRegistered?.name || payload.name || cleanEmail.split('@')[0],
             email: payload.email,
-            role: 'Owner',
-            phone: '+91 94433 88123',
-            tractorModel: 'Mahindra 575 DI Sarpanch',
-            licenseNumber: 'TN-28-2022-0098234',
+            role: (resolvedRole || undefined) as User['role'],
+            isProvisionedDriver: isProvisioned,
+            phone: matchedDriver?.phone || matchedRegistered?.phone || '+91 94433 88123',
+            tractorModel: matchedDriver?.assignedTractor || matchedRegistered?.tractorModel || 'Mahindra 575 DI Sarpanch',
+            licenseNumber: matchedDriver?.licenseNumber || matchedRegistered?.licenseNumber || 'TN-28-2022-0098234',
           };
           setLocalSession(user, credential);
-          return { success: true, isNewUser: false, user, token: credential };
+          return { success: true, isNewUser: !resolvedRole, user, token: credential };
         }
       } catch {
         // ignore
@@ -624,6 +640,7 @@ export const driversAPI = {
   },
 
   async create(payload: Partial<Driver> & { createLoginAccount?: boolean; driverEmail?: string; driverPassword?: string }): Promise<Driver> {
+    let validationError: string | null = null;
     try {
       const res = await fetch(`${API_BASE_URL}/drivers`, {
         method: 'POST',
@@ -637,32 +654,71 @@ export const driversAPI = {
         setLocalDrivers([data.driver, ...current]);
         return data.driver;
       }
-      throw new Error(data.message || 'Failed to add driver');
+      if (res.status >= 400 && res.status < 500) {
+        validationError = data.message || 'Invalid driver details.';
+      }
     } catch {
-      const newDriver: Driver = {
-        _id: `drv_${Date.now()}`,
-        id: `drv_${Date.now()}`,
-        name: payload.name || 'New Driver',
-        phone: payload.phone || '+91 90000 00000',
-        licenseNumber: payload.licenseNumber || 'TN-00-2025-0000000',
-        assignedTractor: payload.assignedTractor || 'Mahindra 575 DI (45 HP)',
-        experienceYears: payload.experienceYears || 3,
-        hourlyWage: payload.hourlyWage || 150,
-        dailyWage: payload.dailyWage || 1000,
-        status: payload.status || 'Available',
-        address: payload.address || '',
-        specialty: payload.specialty || ['Rotavator', 'Cultivator'],
-        totalTrips: 0,
-        totalHours: 0,
-        joinedDate: new Date().toISOString().split('T')[0],
-      };
-      const current = getLocalDrivers();
-      setLocalDrivers([newDriver, ...current]);
-      return newDriver;
+      // Network offline fallback below
     }
+
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const cleanDriverEmail = (payload.driverEmail || '').trim().toLowerCase();
+    const hasLogin = Boolean(payload.createLoginAccount && cleanDriverEmail && payload.driverPassword);
+
+    if (hasLogin) {
+      try {
+        const registered = JSON.parse(localStorage.getItem('agri_registered_users') || '[]');
+        const idx = registered.findIndex((u: User) => (u.email || '').toLowerCase() === cleanDriverEmail);
+        const driverUser = {
+          name: payload.name || 'Driver',
+          email: cleanDriverEmail,
+          password: payload.driverPassword,
+          role: 'Driver',
+          isProvisionedDriver: true,
+          phone: payload.phone || '',
+          tractorModel: payload.assignedTractor || 'Mahindra 575 DI Sarpanch',
+          licenseNumber: payload.licenseNumber || '',
+        };
+        if (idx >= 0) registered[idx] = driverUser;
+        else registered.push(driverUser);
+        localStorage.setItem('agri_registered_users', JSON.stringify(registered));
+      } catch {
+        // ignore
+      }
+    }
+
+    const newDriver: Driver = {
+      _id: `drv_${Date.now()}`,
+      id: `drv_${Date.now()}`,
+      name: payload.name || 'New Driver',
+      phone: payload.phone || '+91 90000 00000',
+      licenseNumber: payload.licenseNumber || 'TN-00-2025-0000000',
+      assignedTractor: payload.assignedTractor || 'Mahindra 575 DI (45 HP)',
+      experienceYears: payload.experienceYears || 3,
+      hourlyWage: payload.hourlyWage || 150,
+      dailyWage: payload.dailyWage || 1000,
+      status: payload.status || 'Available',
+      address: payload.address || '',
+      specialty: payload.specialty || ['Rotavator', 'Cultivator'],
+      totalTrips: 0,
+      totalHours: 0,
+      joinedDate: new Date().toISOString().split('T')[0],
+      driverEmail: cleanDriverEmail,
+      hasLoginAccount: hasLogin,
+    };
+    const current = getLocalDrivers();
+    setLocalDrivers([newDriver, ...current]);
+    return newDriver;
   },
 
-  async update(id: string, payload: Partial<Driver>): Promise<Driver | null> {
+  async update(
+    id: string,
+    payload: Partial<Driver> & { createLoginAccount?: boolean; driverEmail?: string; driverPassword?: string; ownerEmail?: string }
+  ): Promise<Driver | null> {
+    let validationError: string | null = null;
     try {
       const res = await fetch(`${API_BASE_URL}/drivers/${id}`, {
         method: 'PUT',
@@ -676,11 +732,53 @@ export const driversAPI = {
         setLocalDrivers(current.map((d) => (d._id === id || d.id === id ? data.driver : d)));
         return data.driver;
       }
+      if (res.status >= 400 && res.status < 500) {
+        validationError = data.message || 'Invalid driver details.';
+      }
     } catch {
       // Local fallback
     }
+
+    if (validationError) {
+      throw new Error(validationError);
+    }
+
+    const cleanDriverEmail = (payload.driverEmail || '').trim().toLowerCase();
+    if (payload.createLoginAccount && cleanDriverEmail) {
+      try {
+        const registered = JSON.parse(localStorage.getItem('agri_registered_users') || '[]');
+        const idx = registered.findIndex((u: User) => (u.email || '').toLowerCase() === cleanDriverEmail);
+        const existingPwd = idx >= 0 ? registered[idx].password : undefined;
+        const driverUser = {
+          name: payload.name || (idx >= 0 ? registered[idx].name : 'Driver'),
+          email: cleanDriverEmail,
+          password: payload.driverPassword || existingPwd,
+          role: 'Driver',
+          isProvisionedDriver: true,
+          phone: payload.phone || '',
+          tractorModel: payload.assignedTractor || 'Mahindra 575 DI Sarpanch',
+          licenseNumber: payload.licenseNumber || '',
+        };
+        if (idx >= 0) registered[idx] = driverUser;
+        else registered.push(driverUser);
+        localStorage.setItem('agri_registered_users', JSON.stringify(registered));
+      } catch {
+        // ignore
+      }
+    }
+
     const current = getLocalDrivers();
-    const updated = current.map((d) => (d._id === id || d.id === id ? { ...d, ...payload } : d));
+    const { createLoginAccount, driverPassword, ownerEmail, ...driverFields } = payload;
+    const updated = current.map((d) =>
+      d._id === id || d.id === id
+        ? {
+            ...d,
+            ...driverFields,
+            ...(cleanDriverEmail ? { driverEmail: cleanDriverEmail } : {}),
+            ...(createLoginAccount && cleanDriverEmail ? { hasLoginAccount: true } : {}),
+          }
+        : d
+    );
     setLocalDrivers(updated);
     return updated.find((d) => d._id === id || d.id === id) || null;
   },

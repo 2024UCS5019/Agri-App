@@ -4,13 +4,23 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const validator = require('validator');
 const User = require('../models/User');
+const Driver = require('../models/Driver');
 const authMiddleware = require('../middleware/auth');
 const { getConnectionStatus } = require('../config/db');
+const { inMemoryUsers } = require('../utils/memoryStore');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'agri_super_secret_jwt_key_2060_enterprise_secure_token_9918237';
 
-// In-memory fallback registry if Atlas connection is still provisioning
-const inMemoryUsers = new Map();
+const findProvisionedDriverByEmail = async (cleanEmail) => {
+  if (!cleanEmail) return null;
+  try {
+    const dbStatus = getConnectionStatus();
+    if (!dbStatus.connected) return null;
+    return await Driver.findOne({ driverEmail: cleanEmail });
+  } catch {
+    return null;
+  }
+};
 
 // Helper to sign JWT
 const signToken = (payload) => {
@@ -47,6 +57,15 @@ router.post('/signup', async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
     const dbStatus = getConnectionStatus();
+
+    // Block self-registration as Owner for emails provisioned by a Fleet Owner as Driver
+    const provisionedDriver = await findProvisionedDriverByEmail(cleanEmail);
+    if (provisionedDriver) {
+      return res.status(400).json({
+        success: false,
+        message: 'This email is provisioned as a Tractor Driver account by your Fleet Owner. Please sign in on the Sign In tab.'
+      });
+    }
 
     // 1. If MongoDB Atlas is connected:
     if (dbStatus.connected) {
@@ -152,7 +171,15 @@ router.post('/login', async (req, res) => {
         return res.status(401).json({ success: false, message: 'Invalid email or password.' });
       }
 
-      const token = signToken({ id: user._id, email: user.email, name: user.name, role: user.role });
+      const provisionedDriver = await findProvisionedDriverByEmail(cleanEmail);
+      if ((user.isProvisionedDriver || provisionedDriver) && user.role !== 'Driver') {
+        user.role = 'Driver';
+        user.isProvisionedDriver = true;
+        await user.save();
+      }
+
+      const effectiveRole = (user.isProvisionedDriver || provisionedDriver) ? 'Driver' : user.role;
+      const token = signToken({ id: user._id, email: user.email, name: user.name, role: effectiveRole });
       setAuthCookie(res, token);
 
       return res.json({
@@ -163,7 +190,8 @@ router.post('/login', async (req, res) => {
           id: user._id,
           name: user.name,
           email: user.email,
-          role: user.role,
+          role: effectiveRole,
+          isProvisionedDriver: Boolean(user.isProvisionedDriver || provisionedDriver),
           phone: user.phone,
           tractorModel: user.tractorModel,
           licenseNumber: user.licenseNumber
@@ -183,7 +211,8 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
-    const token = signToken({ id: user.id, email: user.email, name: user.name, role: user.role });
+    const effectiveRole = user.isProvisionedDriver ? 'Driver' : user.role;
+    const token = signToken({ id: user.id, email: user.email, name: user.name, role: effectiveRole });
     setAuthCookie(res, token);
 
     return res.json({
@@ -194,7 +223,8 @@ router.post('/login', async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
+        role: effectiveRole,
+        isProvisionedDriver: Boolean(user.isProvisionedDriver),
         phone: user.phone,
         tractorModel: user.tractorModel,
         licenseNumber: user.licenseNumber
@@ -278,6 +308,7 @@ router.post('/google', async (req, res) => {
     const cleanEmail = googleProfile.email.toLowerCase().trim();
     const cleanName = googleProfile.name ? googleProfile.name.trim() : cleanEmail.split('@')[0];
     const dbStatus = getConnectionStatus();
+    const provisionedDriver = await findProvisionedDriverByEmail(cleanEmail);
 
     let user;
     let isNewUser = false;
@@ -292,19 +323,38 @@ router.post('/google', async (req, res) => {
       });
 
       if (!user) {
-        isNewUser = true;
-        user = new User({
-          googleId: googleProfile.googleId,
-          name: cleanName,
-          email: cleanEmail,
-          picture: googleProfile.picture,
-          role: null, // First-time Google user must choose role (Owner / Driver)
-          authProvider: 'google',
-          phone: '+91 94433 88123',
-          tractorModel: 'Mahindra 575 DI Sarpanch',
-          licenseNumber: 'TN-28-2022-0098234'
-        });
-        await user.save();
+        if (provisionedDriver) {
+          // Email was pre-provisioned by Fleet Owner: lock strictly as Driver
+          isNewUser = false;
+          user = new User({
+            googleId: googleProfile.googleId,
+            name: provisionedDriver.name || cleanName,
+            email: cleanEmail,
+            picture: googleProfile.picture,
+            role: 'Driver',
+            isProvisionedDriver: true,
+            provisionedByOwner: provisionedDriver.ownerEmail || '',
+            authProvider: 'google',
+            phone: provisionedDriver.phone || '+91 94433 88123',
+            tractorModel: provisionedDriver.assignedTractor || 'Mahindra 575 DI Sarpanch',
+            licenseNumber: provisionedDriver.licenseNumber || 'TN-28-2022-0098234'
+          });
+          await user.save();
+        } else {
+          isNewUser = true;
+          user = new User({
+            googleId: googleProfile.googleId,
+            name: cleanName,
+            email: cleanEmail,
+            picture: googleProfile.picture,
+            role: null, // First-time Google user must choose role (Owner / Driver)
+            authProvider: 'google',
+            phone: '+91 94433 88123',
+            tractorModel: 'Mahindra 575 DI Sarpanch',
+            licenseNumber: 'TN-28-2022-0098234'
+          });
+          await user.save();
+        }
       } else {
         // Link googleId and picture if signing into existing email
         let updated = false;
@@ -314,6 +364,11 @@ router.post('/google', async (req, res) => {
         }
         if (googleProfile.picture && !user.picture) {
           user.picture = googleProfile.picture;
+          updated = true;
+        }
+        if ((user.isProvisionedDriver || provisionedDriver) && (user.role !== 'Driver' || !user.isProvisionedDriver)) {
+          user.role = 'Driver';
+          user.isProvisionedDriver = true;
           updated = true;
         }
         if (updated) await user.save();
@@ -340,8 +395,13 @@ router.post('/google', async (req, res) => {
           licenseNumber: 'TN-28-2022-0098234'
         };
         inMemoryUsers.set(cleanEmail, user);
-      } else if (!user.role) {
-        isNewUser = true;
+      } else {
+        if (user.isProvisionedDriver) {
+          user.role = 'Driver';
+          isNewUser = false;
+        } else if (!user.role) {
+          isNewUser = true;
+        }
       }
     }
 
@@ -349,7 +409,7 @@ router.post('/google', async (req, res) => {
       id: user._id || user.id,
       email: user.email,
       name: user.name,
-      role: user.role || 'Driver'
+      role: (user.isProvisionedDriver || provisionedDriver) ? 'Driver' : (user.role || 'Driver')
     };
 
     const sessionToken = signToken(sessionPayload);
@@ -393,6 +453,8 @@ router.post('/set-role', authMiddleware, async (req, res) => {
     }
 
     const dbStatus = getConnectionStatus();
+    const cleanEmail = (req.user.email || '').trim().toLowerCase();
+    const provisionedDriver = await findProvisionedDriverByEmail(cleanEmail);
     let updatedUser;
 
     if (dbStatus.connected) {
@@ -400,7 +462,13 @@ router.post('/set-role', authMiddleware, async (req, res) => {
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found.' });
       }
-      user.role = role;
+      if ((user.isProvisionedDriver || provisionedDriver) && role !== 'Driver') {
+        return res.status(403).json({
+          success: false,
+          message: 'This account was provisioned by a Fleet Owner as a Tractor Driver account and cannot switch to Owner.'
+        });
+      }
+      user.role = (user.isProvisionedDriver || provisionedDriver) ? 'Driver' : role;
       await user.save();
 
       updatedUser = {
@@ -409,21 +477,29 @@ router.post('/set-role', authMiddleware, async (req, res) => {
         email: user.email,
         picture: user.picture,
         role: user.role,
+        isProvisionedDriver: Boolean(user.isProvisionedDriver || provisionedDriver),
         phone: user.phone,
         tractorModel: user.tractorModel,
         licenseNumber: user.licenseNumber
       };
     } else {
-      const user = inMemoryUsers.get(req.user.email);
+      const user = inMemoryUsers.get(cleanEmail);
       if (user) {
-        user.role = role;
-        inMemoryUsers.set(req.user.email, user);
+        if (user.isProvisionedDriver && role !== 'Driver') {
+          return res.status(403).json({
+            success: false,
+            message: 'This account was provisioned by a Fleet Owner as a Tractor Driver account and cannot switch to Owner.'
+          });
+        }
+        user.role = user.isProvisionedDriver ? 'Driver' : role;
+        inMemoryUsers.set(cleanEmail, user);
       }
       updatedUser = {
         id: req.user.id,
         name: req.user.name,
         email: req.user.email,
-        role,
+        role: user?.isProvisionedDriver ? 'Driver' : role,
+        isProvisionedDriver: Boolean(user?.isProvisionedDriver),
         phone: req.user.phone || '+91 94433 88123',
         tractorModel: req.user.tractorModel || 'Mahindra 575 DI Sarpanch',
         licenseNumber: req.user.licenseNumber || 'TN-28-2022-0098234'
@@ -458,14 +534,21 @@ router.get('/me', authMiddleware, async (req, res) => {
     if (dbStatus.connected) {
       const user = await User.findById(req.user.id).select('-password');
       if (user) {
+        const provisionedDriver = await findProvisionedDriverByEmail((user.email || '').trim().toLowerCase());
+        if ((user.isProvisionedDriver || provisionedDriver) && user.role !== 'Driver') {
+          user.role = 'Driver';
+          user.isProvisionedDriver = true;
+          await user.save();
+        }
         return res.json({ success: true, user });
       }
     }
 
     // Fallback lookup
-    const inMem = inMemoryUsers.get(req.user.email);
+    const inMem = inMemoryUsers.get((req.user.email || '').trim().toLowerCase());
     if (inMem) {
       const { passwordHash, ...safeUser } = inMem;
+      if (safeUser.isProvisionedDriver) safeUser.role = 'Driver';
       return res.json({ success: true, user: safeUser });
     }
 

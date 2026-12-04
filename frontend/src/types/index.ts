@@ -7,6 +7,7 @@ export interface User {
   phone?: string;
   tractorModel?: string;
   licenseNumber?: string;
+  isProvisionedDriver?: boolean;
 }
 
 export interface Bill {
@@ -78,6 +79,8 @@ export interface Driver {
   totalHours?: number;
   joinedDate?: string;
   ownerEmail?: string;
+  driverEmail?: string;
+  hasLoginAccount?: boolean;
 }
 
 export interface ActiveTractorConfig {

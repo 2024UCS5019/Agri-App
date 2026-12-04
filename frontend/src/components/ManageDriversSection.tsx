@@ -116,7 +116,9 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
     setExperienceYears(driver.experienceYears ?? 3);
     setStatus(driver.status);
     setAddress(driver.address || '');
-    setCreateLoginAccount(false);
+    setCreateLoginAccount(Boolean(driver.hasLoginAccount || driver.driverEmail));
+    setDriverEmail(driver.driverEmail || '');
+    setDriverPassword('');
     setIsModalOpen(true);
   };
 
@@ -140,6 +142,32 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
       return;
     }
 
+    const cleanDriverEmail = driverEmail.trim().toLowerCase();
+    const ownerEmailClean = (currentUser?.email || '').trim().toLowerCase();
+
+    if (createLoginAccount) {
+      if (!cleanDriverEmail || !/\S+@\S+\.\S+/.test(cleanDriverEmail)) {
+        onAddToast?.('Please enter a valid driver login email address', 'error');
+        return;
+      }
+      if (ownerEmailClean && cleanDriverEmail === ownerEmailClean) {
+        onAddToast?.('Cannot use your own Owner email as a Driver login. Use the driver’s separate email.', 'error');
+        return;
+      }
+      if (!editingDriver && (!driverPassword || driverPassword.length < 6)) {
+        onAddToast?.('Driver login password must be at least 6 characters', 'error');
+        return;
+      }
+      if (editingDriver && !editingDriver.hasLoginAccount && (!driverPassword || driverPassword.length < 6)) {
+        onAddToast?.('Enter a password (min 6 characters) to create the driver login account', 'error');
+        return;
+      }
+      if (driverPassword && driverPassword.length < 6) {
+        onAddToast?.('Driver login password must be at least 6 characters', 'error');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       if (editingDriver) {
@@ -152,10 +180,19 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
           experienceYears: Number(experienceYears),
           status,
           address: address.trim(),
+          ownerEmail: currentUser?.email || 'owner@agri.in',
+          createLoginAccount,
+          driverEmail: cleanDriverEmail,
+          ...(driverPassword ? { driverPassword } : {}),
         });
         if (updated) {
           setDrivers((prev) => prev.map((d) => (d._id === id || d.id === id ? updated : d)));
-          onAddToast?.(`Driver ${updated.name} updated successfully!`, 'success');
+          onAddToast?.(
+            createLoginAccount && cleanDriverEmail
+              ? `Driver ${updated.name} updated! Login (${cleanDriverEmail}) is locked as Tractor Driver.`
+              : `Driver ${updated.name} updated successfully!`,
+            'success'
+          );
         }
       } else {
         const created = await driversAPI.create({
@@ -168,15 +205,20 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
           address: address.trim(),
           ownerEmail: currentUser?.email || 'owner@agri.in',
           createLoginAccount,
-          driverEmail: driverEmail.trim().toLowerCase(),
+          driverEmail: cleanDriverEmail,
           driverPassword,
         });
         setDrivers((prev) => [created, ...prev]);
-        onAddToast?.(`Driver ${created.name} added to your fleet!`, 'success');
+        onAddToast?.(
+          createLoginAccount && cleanDriverEmail
+            ? `Driver ${created.name} added! ${cleanDriverEmail} will sign in on any device as Tractor Driver ONLY.`
+            : `Driver ${created.name} added to your fleet!`,
+          'success'
+        );
       }
       setIsModalOpen(false);
-    } catch {
-      onAddToast?.('Failed to save driver', 'error');
+    } catch (err: any) {
+      onAddToast?.(err?.message || 'Failed to save driver', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -496,6 +538,18 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
                         <span className="truncate max-w-[170px]">{driver.address}</span>
                       </div>
                     )}
+
+                    {(driver.driverEmail || driver.hasLoginAccount) && (
+                      <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-300 pt-1 border-t border-slate-200/70 dark:border-white/5">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold">
+                          <Shield className="w-3.5 h-3.5 text-emerald-500" />
+                          Driver Login:
+                        </span>
+                        <span className="font-mono text-[10px] truncate max-w-[165px]" title={driver.driverEmail}>
+                          {driver.driverEmail || 'Active (Driver Only)'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Operational Telemetry Summary */}
@@ -716,23 +770,28 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
                 </div>
               </div>
 
-              {/* Optional Login Account Provisioning (New drivers only) */}
-              {!editingDriver && (
-                <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-3">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={createLoginAccount}
-                      onChange={(e) => setCreateLoginAccount(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
-                    />
-                    <span className="text-xs font-semibold text-slate-800 dark:text-neutral-200">
-                      Provision login account for this driver
-                    </span>
-                  </label>
+              {/* Driver-Only Provisional Login Account Provisioning (Add & Edit) */}
+              <div className="pt-2 border-t border-slate-200 dark:border-white/10 space-y-3">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={createLoginAccount}
+                    onChange={(e) => setCreateLoginAccount(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                  />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-neutral-200">
+                    {editingDriver
+                      ? 'Provision / Enforce Driver-Only login account'
+                      : 'Provision login account for this driver (Driver role only)'}
+                  </span>
+                </label>
 
-                  {createLoginAccount && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-neutral-900/60 border border-slate-200 dark:border-white/5 animate-fadeIn">
+                {createLoginAccount && (
+                  <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-neutral-900/60 border border-slate-200 dark:border-white/5 animate-fadeIn">
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
+                      Locked to <strong>Tractor Driver</strong> role on every device (cannot access Owner Hub or Manage Drivers).
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
                           Driver Login Email
@@ -748,22 +807,22 @@ export const ManageDriversSection: React.FC<ManageDriversSectionProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-600 dark:text-neutral-400 mb-1">
-                          Driver Login Password
+                          {editingDriver?.hasLoginAccount ? 'New Password (optional)' : 'Driver Login Password'}
                         </label>
                         <input
                           type="password"
                           minLength={6}
-                          required={createLoginAccount}
+                          required={createLoginAccount && !editingDriver?.hasLoginAccount}
                           value={driverPassword}
                           onChange={(e) => setDriverPassword(e.target.value)}
-                          placeholder="Min 6 characters"
+                          placeholder={editingDriver?.hasLoginAccount ? 'Leave blank to keep current' : 'Min 6 characters'}
                           className="w-full px-3 py-2 rounded-xl bg-white dark:bg-neutral-950 border border-slate-200 dark:border-white/10 text-xs text-slate-900 dark:text-white outline-none focus:border-emerald-500"
                         />
                       </div>
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
 
               {/* Action Buttons */}
               <div className="pt-4 flex items-center justify-end gap-3">
