@@ -9,10 +9,11 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="18dp">
 
+        <!-- Top Bar -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -20,14 +21,28 @@
             android:orientation="horizontal"
             android:paddingBottom="16dp">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="🚜 Agri-App"
-                android:textColor="@color/text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🚜 Agri-App"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tractor Fleet &amp; Billing"
+                    android:textColor="@color/brand_green"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/btnLoginLang"
@@ -49,12 +64,13 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- Main Web-Style Login Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardBackgroundColor="@color/card_light"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="4dp"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="5dp"
             app:strokeColor="@color/card_border"
             app:strokeWidth="1dp">
 
@@ -64,52 +80,67 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <!-- Top Emerald Glow Accent -->
+                <View
+                    android:layout_width="120dp"
+                    android:layout_height="3dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="12dp"
+                    android:background="@color/brand_green" />
+
                 <TextView
                     android:id="@+id/tvLoginTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Agri-App Operator Access"
+                    android:text="Tractor Fleet Sign In"
                     android:textColor="@color/text_primary"
-                    android:textSize="21sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvLoginSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:text="Native Offline &amp; Cloud Fleet Edition"
+                    android:text="Access your driver ledger &amp; bills"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
-                <!-- Sign In / Register Switcher -->
+                <!-- Pill Mode Switcher: Sign In | Register Account -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:orientation="horizontal">
+                    android:background="@color/surface_light"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
 
                     <Button
                         android:id="@+id/btnTabSignIn"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:backgroundTint="@color/brand_green"
                         android:text="Sign In"
                         android:textAllCaps="false"
-                        android:textColor="@color/white" />
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnTabRegister"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
-                        android:text="Register"
-                        android:textAllCaps="false" />
+                        android:text="Register Account"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- Signup-only fields -->
@@ -124,9 +155,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Full Name *"
+                        android:text="FULL NAME"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <EditText
@@ -138,7 +169,7 @@
                         android:hint="e.g. Ramesh Kumar"
                         android:inputType="textPersonName"
                         android:paddingHorizontal="12dp"
-                        android:textSize="14sp" />
+                        android:textSize="13sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -156,9 +187,9 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Role Category"
+                                android:text="ROLE CATEGORY"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <Spinner
@@ -178,9 +209,9 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Mobile Number"
+                                android:text="MOBILE / CONTACT"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="12sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <EditText
@@ -189,10 +220,10 @@
                                 android:layout_height="46dp"
                                 android:layout_marginTop="4dp"
                                 android:background="@android:drawable/edit_text"
-                                android:hint="+91 98765..."
+                                android:hint="+91 94433..."
                                 android:inputType="phone"
-                                android:paddingHorizontal="12dp"
-                                android:textSize="14sp" />
+                                android:paddingHorizontal="10dp"
+                                android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
@@ -200,10 +231,10 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Email Address *"
+                    android:layout_marginTop="14dp"
+                    android:text="EMAIL ADDRESS"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <EditText
@@ -215,15 +246,15 @@
                     android:hint="operator@agriapp.in"
                     android:inputType="textEmailAddress"
                     android:paddingHorizontal="12dp"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Password *"
+                    android:layout_marginTop="12dp"
+                    android:text="PASSWORD"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <EditText
@@ -232,10 +263,10 @@
                     android:layout_height="46dp"
                     android:layout_marginTop="4dp"
                     android:background="@android:drawable/edit_text"
-                    android:hint="Min 6 characters"
+                    android:hint="••••••••••••"
                     android:inputType="textPassword"
                     android:paddingHorizontal="12dp"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvLoginStatus"
@@ -252,7 +283,7 @@
                     android:layout_height="50dp"
                     android:layout_marginTop="16dp"
                     android:backgroundTint="@color/brand_green"
-                    android:text="Sign In"
+                    android:text="Sign In  →"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14sp"
@@ -279,7 +310,7 @@
                         android:paddingHorizontal="10dp"
                         android:text="OR CONTINUE WITH"
                         android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <View
@@ -289,11 +320,11 @@
                         android:background="@color/card_border" />
                 </LinearLayout>
 
-                <!-- Static, fixed-height Continue with Google button (never shakes) -->
+                <!-- Web-style Google Pill Card (Shows personalized "Continue as <Name>" when known, never shakes) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnContinueGoogle"
                     android:layout_width="match_parent"
-                    android:layout_height="50dp"
+                    android:layout_height="56dp"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="@color/card_light"
@@ -305,28 +336,91 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:gravity="center"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="16dp">
+                        android:paddingHorizontal="14dp">
+
+                        <TextView
+                            android:id="@+id/tvGoogleAvatar"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@color/brand_green_dark"
+                            android:gravity="center"
+                            android:text="G"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="10dp">
+
+                            <TextView
+                                android:id="@+id/tvGoogleMainLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Continue with Google"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvGoogleEmailSub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text=""
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp"
+                                android:visibility="gone" />
+                        </LinearLayout>
 
                         <ImageView
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:contentDescription="Google"
                             android:src="@drawable/ic_google_g" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:text="Continue with Google"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <TextView
+                    android:id="@+id/tvSwitchGoogleAccount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:text="Choose another Google account"
+                    android:textColor="@color/brand_green"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvLoginBottomPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:text="Don't have an account? Create one now"
+                    android:textColor="@color/brand_green_dark"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Agri-App Cloud Network • Fleet Edition"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

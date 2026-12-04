@@ -9,11 +9,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.util.Patterns;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -31,6 +34,10 @@ import com.agriapp.fleet.data.SessionPrefs;
 import com.agriapp.fleet.model.Models;
 import com.agriapp.fleet.util.AppLang;
 
+import org.json.JSONObject;
+
+import java.util.Iterator;
+
 public class LoginActivity extends AppCompatActivity {
 
     private boolean isSignupMode = false;
@@ -41,7 +48,8 @@ public class LoginActivity extends AppCompatActivity {
     private LinearLayout layoutSignupFields;
     private EditText etName, etPhone, etEmail, etPassword;
     private Spinner spinnerRole;
-    private TextView tvStatus, tvTitle;
+    private TextView tvStatus, tvTitle, tvSubtitle, tvGoogleAvatar, tvGoogleMainLabel, tvGoogleEmailSub;
+    private TextView tvSwitchGoogleAccount, tvBottomPrompt;
 
     private final ActivityResultLauncher<Intent> googleAccountPickerLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -91,13 +99,21 @@ public class LoginActivity extends AppCompatActivity {
         spinnerRole = findViewById(R.id.spinnerRole);
         tvStatus = findViewById(R.id.tvLoginStatus);
         tvTitle = findViewById(R.id.tvLoginTitle);
+        tvSubtitle = findViewById(R.id.tvLoginSubtitle);
+        tvGoogleAvatar = findViewById(R.id.tvGoogleAvatar);
+        tvGoogleMainLabel = findViewById(R.id.tvGoogleMainLabel);
+        tvGoogleEmailSub = findViewById(R.id.tvGoogleEmailSub);
+        tvSwitchGoogleAccount = findViewById(R.id.tvSwitchGoogleAccount);
+        tvBottomPrompt = findViewById(R.id.tvLoginBottomPrompt);
 
+        // Default Role Category = Tractor Owner (index 0)
         ArrayAdapter<String> roleAdapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Tractor Driver", "Tractor Owner"}
+                new String[]{"Tractor Owner", "Tractor Driver"}
         );
         spinnerRole.setAdapter(roleAdapter);
+        spinnerRole.setSelection(0);
 
         btnLoginLang.setText(AppLang.displayName(prefs.getLanguage()));
         btnLoginLang.setOnClickListener(v -> {
@@ -120,8 +136,12 @@ public class LoginActivity extends AppCompatActivity {
 
         btnTabSignIn.setOnClickListener(v -> setMode(false));
         btnTabRegister.setOnClickListener(v -> setMode(true));
+        tvBottomPrompt.setOnClickListener(v -> setMode(!isSignupMode));
         btnSubmitAuth.setOnClickListener(v -> submit());
-        btnContinueGoogle.setOnClickListener(v -> startGoogleSignIn());
+
+        refreshGoogleButtonPreview();
+        btnContinueGoogle.setOnClickListener(v -> showWebStyleGoogleChooserDialog());
+        tvSwitchGoogleAccount.setOnClickListener(v -> launchSystemGoogleAccountPicker());
 
         setMode(false);
     }
@@ -132,12 +152,35 @@ public class LoginActivity extends AppCompatActivity {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
+    private void refreshGoogleButtonPreview() {
+        String lastEmail = prefs.getLastGoogleEmail();
+        String lastName = prefs.getLastGoogleName();
+        if (lastEmail != null && !lastEmail.isEmpty()) {
+            String initial = (lastName != null && !lastName.isEmpty())
+                    ? String.valueOf(Character.toUpperCase(lastName.charAt(0)))
+                    : String.valueOf(Character.toUpperCase(lastEmail.charAt(0)));
+            tvGoogleAvatar.setText(initial);
+            tvGoogleAvatar.setVisibility(View.VISIBLE);
+            tvGoogleMainLabel.setText("Continue as " + (lastName != null && !lastName.isEmpty() ? lastName : lastEmail.split("@")[0]));
+            tvGoogleEmailSub.setText(lastEmail);
+            tvGoogleEmailSub.setVisibility(View.VISIBLE);
+            tvSwitchGoogleAccount.setVisibility(View.VISIBLE);
+        } else {
+            tvGoogleAvatar.setVisibility(View.GONE);
+            tvGoogleMainLabel.setText("Continue with Google");
+            tvGoogleEmailSub.setVisibility(View.GONE);
+            tvSwitchGoogleAccount.setVisibility(View.GONE);
+        }
+    }
+
     private void setMode(boolean signup) {
         isSignupMode = signup;
         layoutSignupFields.setVisibility(signup ? View.VISIBLE : View.GONE);
         String lang = prefs.getLanguage();
         tvTitle.setText(AppLang.t(lang, signup ? "register_title" : "login_title"));
-        btnSubmitAuth.setText(signup ? "Register Account" : "Sign In");
+        tvSubtitle.setText(AppLang.t(lang, signup ? "register_sub" : "login_sub"));
+        btnSubmitAuth.setText(signup ? "Register Account  →" : "Sign In  →");
+        tvBottomPrompt.setText(signup ? "Already registered? Sign in here" : "Don't have an account? Create one now");
         tvStatus.setVisibility(View.GONE);
 
         int activeBg = ContextCompat.getColor(this, R.color.brand_green);
@@ -162,7 +205,120 @@ public class LoginActivity extends AppCompatActivity {
         btnContinueGoogle.setEnabled(enabled);
     }
 
-    private void startGoogleSignIn() {
+    /**
+     * Web-style "Sign in with Google -> Choose an account" modern dialog matching Sample Image #2,
+     * backed by known saved Google accounts and native Android device Google account picker.
+     */
+    private void showWebStyleGoogleChooserDialog() {
+        JSONObject known = prefs.getKnownGoogleAccounts();
+        if (known.length() == 0) {
+            launchSystemGoogleAccountPicker();
+            return;
+        }
+
+        float d = getResources().getDisplayMetrics().density;
+        int pad = (int) (18 * d);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, pad, pad, (int) (8 * d));
+
+        // Top Google Header
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView gIcon = new ImageView(this);
+        gIcon.setImageResource(R.drawable.ic_google_g);
+        top.addView(gIcon, new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d)));
+        TextView gTitle = new TextView(this);
+        gTitle.setText("  Sign in with Google");
+        gTitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        gTitle.setTextSize(13f);
+        top.addView(gTitle);
+        root.addView(top);
+
+        TextView heading = new TextView(this);
+        heading.setText("Choose an account");
+        heading.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        heading.setTextSize(20f);
+        heading.setPadding(0, (int) (10 * d), 0, (int) (2 * d));
+        root.addView(heading);
+
+        TextView sub = new TextView(this);
+        sub.setText("to continue to Agri-App");
+        sub.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        sub.setTextSize(12f);
+        sub.setPadding(0, 0, 0, (int) (12 * d));
+        root.addView(sub);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(root)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        int[] avatarColors = {0xFFEA580C, 0xFF15803D, 0xFF2563EB, 0xFF7C3AED};
+        int idx = 0;
+        Iterator<String> keys = known.keys();
+        while (keys.hasNext()) {
+            final String accEmail = keys.next();
+            final String accName = known.optString(accEmail, accEmail.split("@")[0]);
+            int badgeColor = avatarColors[idx % avatarColors.length];
+            idx++;
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding((int) (8 * d), (int) (10 * d), (int) (8 * d), (int) (10 * d));
+
+            TextView avatar = new TextView(this);
+            char firstChar = (accName != null && !accName.isEmpty()) ? accName.charAt(0) : 'G';
+            avatar.setText(String.valueOf(Character.toUpperCase(firstChar)));
+            avatar.setTextColor(0xFFFFFFFF);
+            avatar.setBackgroundColor(badgeColor);
+            avatar.setGravity(Gravity.CENTER);
+            avatar.setTextSize(14f);
+            row.addView(avatar, new LinearLayout.LayoutParams((int) (36 * d), (int) (36 * d)));
+
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding((int) (12 * d), 0, 0, 0);
+            TextView tvN = new TextView(this);
+            tvN.setText(accName);
+            tvN.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvN.setTextSize(14f);
+            TextView tvE = new TextView(this);
+            tvE.setText(accEmail);
+            tvE.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvE.setTextSize(12f);
+            col.addView(tvN);
+            col.addView(tvE);
+            row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                setAuthControlsEnabled(false);
+                handlePickedGoogleEmail(accEmail);
+            });
+            root.addView(row);
+
+            View sep = new View(this);
+            sep.setBackgroundColor(ContextCompat.getColor(this, R.color.card_border));
+            root.addView(sep, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
+
+        Button btnOther = new Button(this);
+        btnOther.setText("👤 Use another account");
+        btnOther.setAllCaps(false);
+        btnOther.setOnClickListener(v -> {
+            dialog.dismiss();
+            launchSystemGoogleAccountPicker();
+        });
+        root.addView(btnOther);
+
+        dialog.show();
+    }
+
+    private void launchSystemGoogleAccountPicker() {
         setAuthControlsEnabled(false);
         tvStatus.setVisibility(View.GONE);
         try {
@@ -218,6 +374,8 @@ public class LoginActivity extends AppCompatActivity {
                 showStatus(message, false);
                 return;
             }
+            prefs.saveGoogleHint(user.email, user.name);
+            refreshGoogleButtonPreview();
             if (!needsRoleChoice) {
                 goToMain();
             } else {
@@ -237,12 +395,14 @@ public class LoginActivity extends AppCompatActivity {
         etGoogleName.setText(pendingUser.name != null ? pendingUser.name : "");
         layout.addView(etGoogleName);
 
+        // Default Role = Tractor Owner (index 0)
         Spinner spRole = new Spinner(this);
         spRole.setAdapter(new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_dropdown_item,
-                new String[]{"Tractor Driver", "Tractor Owner"}
+                new String[]{"Tractor Owner", "Tractor Driver"}
         ));
+        spRole.setSelection(0);
         layout.addView(spRole);
 
         new AlertDialog.Builder(this)
@@ -252,11 +412,12 @@ public class LoginActivity extends AppCompatActivity {
                 .setCancelable(false)
                 .setPositiveButton("Enter Agri-App", (d, w) -> {
                     String finalName = etGoogleName.getText().toString().trim();
-                    String chosenRole = spRole.getSelectedItemPosition() == 1 ? "Owner" : "Driver";
+                    String chosenRole = spRole.getSelectedItemPosition() == 0 ? "Owner" : "Driver";
                     setAuthControlsEnabled(false);
                     AgriCloudSync.completeGoogleProfile(this, pendingUser.email, finalName, chosenRole, (ok, saved, msg) -> {
                         setAuthControlsEnabled(true);
                         if (ok && saved != null) {
+                            prefs.saveGoogleHint(saved.email, saved.name);
                             goToMain();
                         } else {
                             showStatus(msg, false);
@@ -291,7 +452,8 @@ public class LoginActivity extends AppCompatActivity {
                 showStatus("Full Name is required.", false);
                 return;
             }
-            String chosenRole = spinnerRole.getSelectedItemPosition() == 1 ? "Owner" : "Driver";
+            // Index 0 = Tractor Owner (default), Index 1 = Tractor Driver
+            String chosenRole = spinnerRole.getSelectedItemPosition() == 0 ? "Owner" : "Driver";
             AgriCloudSync.signup(this, name, email, password, chosenRole, phone, (ok, user, message) -> {
                 setAuthControlsEnabled(true);
                 if (ok) {

@@ -22,8 +22,10 @@ public class AppLang {
         LABELS.put("nav_ai_chat", new String[]{"AI Chat", "AI ஆலோசகர்", "AI చాట్", "AI ಚಾಟ್"});
         LABELS.put("nav_owner_ai_hub", new String[]{"Owner AI Hub", "உரிமையாளர் AI மையம்", "ఓనర్ AI హబ్", "ಮಾಲೀಕರ AI ಹಬ್"});
         LABELS.put("nav_settings", new String[]{"Settings", "அமைப்புகள்", "సెట్టింగ్‌లు", "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"});
-        LABELS.put("login_title", new String[]{"Agri-App Operator Access", "அக்ரி-ஆப் உள்நுழைவு", "అగ్రి-యాప్ లాగిన్", "ಅಗ್ರಿ-ಆಪ್ ಲಾಗಿನ್"});
-        LABELS.put("register_title", new String[]{"Register Operator Profile", "புதிய கணக்கு பதிவு", "కొత్త ఖాతా నమోదు", "ಹೊಸ ಖಾತೆ ನೋಂದಣಿ"});
+        LABELS.put("login_title", new String[]{"Tractor Fleet Sign In", "டிராக்டர் உள்நுழைவு", "ట్రాక్టర్ ఫ్లీట్ సైన్ ఇన్", "ಟ್ರಾಕ್ಟರ್ ಫ್ಲೀಟ್ ಸೈನ್ ಇನ್"});
+        LABELS.put("login_sub", new String[]{"Access your driver ledger & bills", "உங்கள் ஓட்டுநர் கணக்கு மற்றும் பில்கள்", "మీ డ్రైవర్ లెడ్జర్ & బిల్లులను చూడండి", "ನಿಮ್ಮ ಡ್ರೈವರ್ ಲೆಡ್ಜರ್ ಮತ್ತು ಬಿಲ್‌ಗಳು"});
+        LABELS.put("register_title", new String[]{"Register Operator Profile", "புதிய கணக்கு பதிவு", "కొత్త ఆపరేటర్ నమోదు", "ಹೊಸ ಆಪರೇಟರ್ ನೋಂದಣಿ"});
+        LABELS.put("register_sub", new String[]{"Join Agri-App Cloud Network", "அக்ரி-ஆப் நெட்வொர்க்கில் இணையுங்கள்", "అగ్రి-యాప్ క్లౌడ్ నెట్‌వర్క్‌లో చేరండి", "ಅಗ್ರಿ-ಆಪ್ ಕ್ಲೌಡ್ ನೆಟ್‌ವರ್ಕ್‌ಗೆ ಸೇರಿ"});
     }
 
     public static String t(String langCode, String key) {

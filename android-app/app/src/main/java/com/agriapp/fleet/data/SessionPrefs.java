@@ -27,6 +27,9 @@ public class SessionPrefs {
     private static final String KEY_DEFAULT_IMPLEMENT = "default_implement";
     private static final String KEY_INVOICE_PREFIX = "invoice_prefix";
     private static final String KEY_AUDIO_ALERT = "audio_alert_enabled";
+    private static final String KEY_LAST_GOOGLE_EMAIL = "last_google_email";
+    private static final String KEY_LAST_GOOGLE_NAME = "last_google_name";
+    private static final String KEY_GOOGLE_ACCOUNTS_JSON = "known_google_accounts_json";
 
     private final SharedPreferences prefs;
 
@@ -259,5 +262,41 @@ public class SessionPrefs {
                 .putString(KEY_INVOICE_PREFIX, (prefix == null || prefix.trim().isEmpty()) ? "INV-" : prefix.trim())
                 .putBoolean(KEY_AUDIO_ALERT, audioAlert)
                 .apply();
+    }
+
+    public String getLastGoogleEmail() {
+        return prefs.getString(KEY_LAST_GOOGLE_EMAIL, "");
+    }
+
+    public String getLastGoogleName() {
+        return prefs.getString(KEY_LAST_GOOGLE_NAME, "");
+    }
+
+    public void saveGoogleHint(String email, String name) {
+        if (email == null || email.trim().isEmpty()) return;
+        String cleanEmail = email.trim();
+        String cleanName = (name != null && !name.trim().isEmpty()) ? name.trim() : cleanEmail.split("@")[0];
+        try {
+            JSONObject map = new JSONObject(prefs.getString(KEY_GOOGLE_ACCOUNTS_JSON, "{}"));
+            map.put(cleanEmail, cleanName);
+            prefs.edit()
+                    .putString(KEY_LAST_GOOGLE_EMAIL, cleanEmail)
+                    .putString(KEY_LAST_GOOGLE_NAME, cleanName)
+                    .putString(KEY_GOOGLE_ACCOUNTS_JSON, map.toString())
+                    .apply();
+        } catch (Exception ignored) {
+            prefs.edit()
+                    .putString(KEY_LAST_GOOGLE_EMAIL, cleanEmail)
+                    .putString(KEY_LAST_GOOGLE_NAME, cleanName)
+                    .apply();
+        }
+    }
+
+    public JSONObject getKnownGoogleAccounts() {
+        try {
+            return new JSONObject(prefs.getString(KEY_GOOGLE_ACCOUNTS_JSON, "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
     }
 }
