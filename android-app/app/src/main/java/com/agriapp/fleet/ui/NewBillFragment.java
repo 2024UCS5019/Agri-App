@@ -1,5 +1,7 @@
 package com.agriapp.fleet.ui;
 
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -116,8 +118,7 @@ public class NewBillFragment extends Fragment {
 
         state = prefs.getTimerState();
         if (state == null) {
-            state = new Models.SessionTimerState();
-            state.driverName = user != null ? user.name : "Operator";
+            state = createFreshTimerState(user);
         }
 
         populateFieldsFromState(user);
@@ -377,6 +378,7 @@ public class NewBillFragment extends Fragment {
         updateClockUi();
         handler.removeCallbacks(ticker);
         handler.post(ticker);
+        playTimerBeep();
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).refreshTimerHud();
         Toast.makeText(requireContext(), "⚡ Tractor timer started!", Toast.LENGTH_SHORT).show();
     }
@@ -389,8 +391,26 @@ public class NewBillFragment extends Fragment {
         persistFormToState();
         handler.removeCallbacks(ticker);
         updateClockUi();
+        playTimerBeep();
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).refreshTimerHud();
         Toast.makeText(requireContext(), "⏸️ Work paused", Toast.LENGTH_SHORT).show();
+    }
+
+    private void playTimerBeep() {
+        if (!prefs.isAudioAlertEnabled()) return;
+        try {
+            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP, 150);
+            handler.postDelayed(tg::release, 300L);
+        } catch (Exception ignored) {}
+    }
+
+    private Models.SessionTimerState createFreshTimerState(Models.User u) {
+        Models.SessionTimerState s = new Models.SessionTimerState();
+        s.driverName = u != null ? u.name : "Operator";
+        s.selectedWork = prefs.getDefaultImplement();
+        s.hourlyRate = prefs.getDefaultRate();
+        return s;
     }
 
     private void endWork() {
@@ -417,6 +437,9 @@ public class NewBillFragment extends Fragment {
         updateClockUi();
         if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).refreshTimerHud();
 
+        if (workEnded) {
+            playTimerBeep();
+        }
         if (cbAutoSms.isChecked()) {
             Models.Bill preview = buildBillPayload(combinedSecs, FormatUtils.calculateAmount(currentTotal, getCurrentRate()) + state.previousAmount);
             FormatUtils.sendSmsInvoice(requireContext(), preview, prefs.getServiceName());
@@ -447,9 +470,8 @@ public class NewBillFragment extends Fragment {
 
     private void cancelContinueMode() {
         prefs.clearTimerState();
-        state = new Models.SessionTimerState();
         Models.User u = prefs.getUser();
-        state.driverName = u != null ? u.name : "Operator";
+        state = createFreshTimerState(u);
         workEnded = false;
         populateFieldsFromState(u);
         updateClockUi();
@@ -465,7 +487,7 @@ public class NewBillFragment extends Fragment {
         }
         bill.billId = (state.continuedFromBillCode != null && !state.continuedFromBillCode.trim().isEmpty())
                 ? state.continuedFromBillCode
-                : "#INV-" + (10000 + new Random().nextInt(90000));
+                : "#" + prefs.getInvoicePrefix() + (10000 + new Random().nextInt(90000));
         bill.customerName = etFarmerName.getText().toString().trim();
         bill.customerPhone = "+91" + FormatUtils.cleanNational10Digits(etFarmerPhone.getText().toString());
         bill.driverName = etDriverName.getText().toString().trim();
@@ -521,14 +543,14 @@ public class NewBillFragment extends Fragment {
 
         // Clear session and form cleanly for next customer
         prefs.clearTimerState();
-        state = new Models.SessionTimerState();
         Models.User u = prefs.getUser();
-        state.driverName = u != null ? u.name : "Operator";
+        state = createFreshTimerState(u);
         workEnded = false;
         populateFieldsFromState(u);
         updateClockUi();
         if (getActivity() instanceof MainActivity) {
             ((MainActivity) getActivity()).refreshTimerHud();
+            ((MainActivity) getActivity()).refreshMenuLabelsAndCounts();
             ((MainActivity) getActivity()).selectNavItem(R.id.nav_work_history);
         }
     }

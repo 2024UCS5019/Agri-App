@@ -30,6 +30,16 @@
                 android:textStyle="bold" />
 
             <Button
+                android:id="@+id/btnLoginLang"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="English"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+
+            <Button
                 android:id="@+id/btnLoginThemeToggle"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="wrap_content"

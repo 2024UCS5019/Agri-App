@@ -3,16 +3,19 @@
     <group android:checkableBehavior="single">
         <item
             android:id="@+id/nav_new_bill"
-            android:title="New Bill &amp; Timer" />
+            android:title="New Bill" />
         <item
             android:id="@+id/nav_manual_bill"
             android:title="Manual Bill" />
         <item
             android:id="@+id/nav_work_history"
-            android:title="Work History" />
+            android:title="Work History (0)" />
         <item
             android:id="@+id/nav_analytics"
             android:title="Analytics &amp; Charts" />
+        <item
+            android:id="@+id/nav_profile_fleet"
+            android:title="Profile &amp; Fleet" />
         <item
             android:id="@+id/nav_manage_drivers"
             android:title="Manage Drivers" />
@@ -20,7 +23,10 @@
             android:id="@+id/nav_ai_chat"
             android:title="AI Chat" />
         <item
+            android:id="@+id/nav_owner_ai_hub"
+            android:title="Owner AI Hub" />
+        <item
             android:id="@+id/nav_settings"
-            android:title="Profile &amp; Settings" />
+            android:title="Settings" />
     </group>
 </menu>

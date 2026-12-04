@@ -28,13 +28,14 @@ import com.agriapp.fleet.R;
 import com.agriapp.fleet.data.AgriCloudSync;
 import com.agriapp.fleet.data.SessionPrefs;
 import com.agriapp.fleet.model.Models;
+import com.agriapp.fleet.util.AppLang;
 
 public class LoginActivity extends AppCompatActivity {
 
     private boolean isSignupMode = false;
     private SessionPrefs prefs;
 
-    private Button btnTabSignIn, btnTabRegister, btnSubmitAuth, btnThemeToggle;
+    private Button btnTabSignIn, btnTabRegister, btnSubmitAuth, btnThemeToggle, btnLoginLang;
     private View btnContinueGoogle;
     private LinearLayout layoutSignupFields;
     private EditText etName, etPhone, etEmail, etPassword;
@@ -80,6 +81,7 @@ public class LoginActivity extends AppCompatActivity {
         btnSubmitAuth = findViewById(R.id.btnSubmitAuth);
         btnContinueGoogle = findViewById(R.id.btnContinueGoogle);
         btnThemeToggle = findViewById(R.id.btnLoginThemeToggle);
+        btnLoginLang = findViewById(R.id.btnLoginLang);
         layoutSignupFields = findViewById(R.id.layoutSignupFields);
         etName = findViewById(R.id.etLoginName);
         etPhone = findViewById(R.id.etLoginPhone);
@@ -95,6 +97,15 @@ public class LoginActivity extends AppCompatActivity {
                 new String[]{"Tractor Driver", "Tractor Owner"}
         );
         spinnerRole.setAdapter(roleAdapter);
+
+        btnLoginLang.setText(AppLang.displayName(prefs.getLanguage()));
+        btnLoginLang.setOnClickListener(v -> {
+            String cur = prefs.getLanguage();
+            String next = "en".equals(cur) ? "ta" : ("ta".equals(cur) ? "te" : ("te".equals(cur) ? "kn" : "en"));
+            prefs.setLanguage(next);
+            btnLoginLang.setText(AppLang.displayName(next));
+            setMode(isSignupMode);
+        });
 
         btnThemeToggle.setText(prefs.isDarkMode() ? "☀️ Light" : "🌙 Dark");
         btnThemeToggle.setOnClickListener(v -> {
@@ -123,7 +134,8 @@ public class LoginActivity extends AppCompatActivity {
     private void setMode(boolean signup) {
         isSignupMode = signup;
         layoutSignupFields.setVisibility(signup ? View.VISIBLE : View.GONE);
-        tvTitle.setText(signup ? "Register Operator Profile" : "Agri-App Operator Access");
+        String lang = prefs.getLanguage();
+        tvTitle.setText(AppLang.t(lang, signup ? "register_title" : "login_title"));
         btnSubmitAuth.setText(signup ? "Register Account" : "Sign In");
         tvStatus.setVisibility(View.GONE);
 

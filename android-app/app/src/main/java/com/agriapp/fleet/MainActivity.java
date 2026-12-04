@@ -22,6 +22,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 
 import com.agriapp.fleet.data.AgriCloudSync;
+import com.agriapp.fleet.data.AgriLocalDb;
 import com.agriapp.fleet.data.SessionPrefs;
 import com.agriapp.fleet.model.Models;
 import com.agriapp.fleet.ui.AiChatFragment;
@@ -30,8 +31,11 @@ import com.agriapp.fleet.ui.DriversFragment;
 import com.agriapp.fleet.ui.LoginActivity;
 import com.agriapp.fleet.ui.ManualBillFragment;
 import com.agriapp.fleet.ui.NewBillFragment;
+import com.agriapp.fleet.ui.OwnerAiHubFragment;
+import com.agriapp.fleet.ui.ProfileFleetFragment;
 import com.agriapp.fleet.ui.SettingsFragment;
 import com.agriapp.fleet.ui.WorkHistoryFragment;
+import com.agriapp.fleet.util.AppLang;
 import com.agriapp.fleet.util.FormatUtils;
 import com.google.android.material.navigation.NavigationView;
 
@@ -128,11 +132,37 @@ public class MainActivity extends AppCompatActivity {
             tvRole.setText(currentUser.isOwner() ? "Tractor Owner • Offline + Sync" : "Tractor Driver • Offline + Sync");
         }
 
-        // Provisioned drivers & drivers can NEVER see Manage Drivers
+        // Provisioned drivers & drivers can NEVER see Manage Drivers or Owner AI Hub
         MenuItem driversItem = navigationView.getMenu().findItem(R.id.nav_manage_drivers);
         if (driversItem != null) {
             driversItem.setVisible(currentUser != null && currentUser.isOwner());
         }
+        MenuItem ownerHubItem = navigationView.getMenu().findItem(R.id.nav_owner_ai_hub);
+        if (ownerHubItem != null) {
+            ownerHubItem.setVisible(currentUser != null && currentUser.isOwner());
+        }
+        refreshMenuLabelsAndCounts();
+    }
+
+    public void refreshMenuLabelsAndCounts() {
+        String lang = prefs.getLanguage();
+        String driverFilter = (currentUser != null && !currentUser.isOwner()) ? currentUser.name : null;
+        int billCount = AgriLocalDb.getInstance(this).getBills(driverFilter).size();
+
+        setMenuTitle(R.id.nav_new_bill, AppLang.t(lang, "nav_new_bill"));
+        setMenuTitle(R.id.nav_manual_bill, AppLang.t(lang, "nav_manual_bill"));
+        setMenuTitle(R.id.nav_work_history, AppLang.t(lang, "nav_work_history") + " (" + billCount + ")");
+        setMenuTitle(R.id.nav_analytics, AppLang.t(lang, "nav_analytics"));
+        setMenuTitle(R.id.nav_profile_fleet, AppLang.t(lang, "nav_profile_fleet"));
+        setMenuTitle(R.id.nav_manage_drivers, AppLang.t(lang, "nav_manage_drivers"));
+        setMenuTitle(R.id.nav_ai_chat, AppLang.t(lang, "nav_ai_chat"));
+        setMenuTitle(R.id.nav_owner_ai_hub, AppLang.t(lang, "nav_owner_ai_hub"));
+        setMenuTitle(R.id.nav_settings, AppLang.t(lang, "nav_settings"));
+    }
+
+    private void setMenuTitle(int itemId, String title) {
+        MenuItem item = navigationView.getMenu().findItem(itemId);
+        if (item != null) item.setTitle(title);
     }
 
     private void setupNavigationMenu() {
@@ -146,31 +176,38 @@ public class MainActivity extends AppCompatActivity {
     public void selectNavItem(int navId) {
         currentNavId = navId;
         navigationView.setCheckedItem(navId);
+        String lang = prefs.getLanguage();
 
         Fragment fragment;
         String title;
         if (navId == R.id.nav_manual_bill) {
             fragment = new ManualBillFragment();
-            title = "Manual Bill";
+            title = AppLang.t(lang, "nav_manual_bill");
         } else if (navId == R.id.nav_work_history) {
             fragment = new WorkHistoryFragment();
-            title = "Work History";
+            title = AppLang.t(lang, "nav_work_history");
         } else if (navId == R.id.nav_analytics) {
             fragment = new AnalyticsFragment();
-            title = "Analytics & Summary";
+            title = AppLang.t(lang, "nav_analytics");
+        } else if (navId == R.id.nav_profile_fleet) {
+            fragment = new ProfileFleetFragment();
+            title = AppLang.t(lang, "nav_profile_fleet");
         } else if (navId == R.id.nav_manage_drivers && currentUser != null && currentUser.isOwner()) {
             fragment = new DriversFragment();
-            title = "Manage Drivers";
+            title = AppLang.t(lang, "nav_manage_drivers");
         } else if (navId == R.id.nav_ai_chat) {
             fragment = new AiChatFragment();
-            title = "AI Chat Advisor";
+            title = AppLang.t(lang, "nav_ai_chat");
+        } else if (navId == R.id.nav_owner_ai_hub && currentUser != null && currentUser.isOwner()) {
+            fragment = new OwnerAiHubFragment();
+            title = AppLang.t(lang, "nav_owner_ai_hub");
         } else if (navId == R.id.nav_settings) {
             fragment = new SettingsFragment();
-            title = "Profile & Settings";
+            title = AppLang.t(lang, "nav_settings");
         } else {
             currentNavId = R.id.nav_new_bill;
             fragment = new NewBillFragment();
-            title = "New Bill & Timer";
+            title = AppLang.t(lang, "nav_new_bill");
         }
 
         tvTopTitle.setText("🚜 " + title);
@@ -179,6 +216,7 @@ public class MainActivity extends AppCompatActivity {
                 .replace(R.id.fragmentContainer, fragment)
                 .commit();
         refreshTimerHud();
+        refreshMenuLabelsAndCounts();
     }
 
     public void refreshTimerHud() {
@@ -252,11 +290,14 @@ public class MainActivity extends AppCompatActivity {
             if (showToast) {
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
             }
-            // Refresh current fragment if it supports reloading
+            // Refresh drawer count & current fragment if it supports reloading
+            refreshMenuLabelsAndCounts();
             Fragment f = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
             if (f instanceof WorkHistoryFragment) ((WorkHistoryFragment) f).reload();
             else if (f instanceof AnalyticsFragment) ((AnalyticsFragment) f).reload();
             else if (f instanceof DriversFragment) ((DriversFragment) f).reload();
+            else if (f instanceof ProfileFleetFragment) ((ProfileFleetFragment) f).reload();
+            else if (f instanceof OwnerAiHubFragment) ((OwnerAiHubFragment) f).reload();
         });
     }
 

@@ -31,8 +31,8 @@ import java.util.Random;
 public class ManualBillFragment extends Fragment {
 
     private static final String[] MODES = {"Duration (Hrs & Mins)", "Acreage (Acres & Cents)", "Fixed Contract"};
-    private static final String[] IMPLEMENTS = {"Rotavator", "Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator"};
-    private static final int[] DEFAULT_RATES = {900, 1400, 950, 1200, 850};
+    private static final String[] IMPLEMENTS = {"Rotavator", "Harvest", "Disc Cultivator", "Laser Leveller", "Spring Cultivator", "Custom"};
+    private static final int[] DEFAULT_RATES = {900, 1400, 950, 1200, 850, 900};
 
     private Spinner spinnerMode, spinnerImpl;
     private EditText etName, etPhone, etPrimary, etSecondary, etRate, etExtra, etDiscount, etNotes;
@@ -186,7 +186,7 @@ public class ManualBillFragment extends Fragment {
 
         Models.User u = prefs.getUser();
         Models.Bill bill = new Models.Bill();
-        bill.billId = "#INV-" + (10000 + new Random().nextInt(90000));
+        bill.billId = "#" + prefs.getInvoicePrefix() + (10000 + new Random().nextInt(90000));
         bill.customerName = name;
         bill.customerPhone = "+91" + FormatUtils.cleanNational10Digits(phone);
         bill.driverName = u != null ? u.name : "Operator";
@@ -220,6 +220,7 @@ public class ManualBillFragment extends Fragment {
         etPhone.setText("");
         etNotes.setText("");
         if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).refreshMenuLabelsAndCounts();
             ((MainActivity) getActivity()).selectNavItem(R.id.nav_work_history);
         }
     }

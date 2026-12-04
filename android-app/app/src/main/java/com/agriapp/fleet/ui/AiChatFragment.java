@@ -1,12 +1,15 @@
 package com.agriapp.fleet.ui;
 
+import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -70,6 +73,18 @@ public class AiChatFragment extends Fragment {
                 }
             });
 
+    private final ActivityResultLauncher<Intent> voiceInputLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), res -> {
+                if (res.getResultCode() == Activity.RESULT_OK && res.getData() != null) {
+                    ArrayList<String> matches = res.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty()) {
+                        String spoken = matches.get(0);
+                        String existing = etInput.getText().toString().trim();
+                        etInput.setText(existing.isEmpty() ? spoken : existing + " " + spoken);
+                    }
+                }
+            });
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -97,12 +112,24 @@ public class AiChatFragment extends Fragment {
         view.findViewById(R.id.btnChatNotes).setOnClickListener(v -> showNotesDialog());
         view.findViewById(R.id.btnQuickDiesel).setOnClickListener(v -> sendQuestion("What is the best tractor gear and RPM to save diesel with a rotavator?"));
         view.findViewById(R.id.btnQuickRate).setOnClickListener(v -> sendQuestion("What fair ₹ billing rate should I charge per hour or per acre right now?"));
+        view.findViewById(R.id.btnQuickLandPrep).setOnClickListener(v -> sendQuestion("How many passes and what ploughing depth work best for paddy and red soil?"));
         view.findViewById(R.id.btnQuickService).setOnClickListener(v -> sendQuestion("What engine oil, radiator, and safety checks should I inspect before field duty today?"));
 
         ImageButton btnFile = view.findViewById(R.id.btnAttachFile);
         ImageButton btnCamera = view.findViewById(R.id.btnTakePhoto);
+        ImageButton btnVoice = view.findViewById(R.id.btnVoiceInput);
         btnFile.setOnClickListener(v -> pickFileLauncher.launch("*/*"));
         btnCamera.setOnClickListener(v -> launchCamera());
+        btnVoice.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your tractor or crop question");
+                voiceInputLauncher.launch(intent);
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "Voice input not available on this device", Toast.LENGTH_SHORT).show();
+            }
+        });
         view.findViewById(R.id.btnRemoveAttach).setOnClickListener(v -> clearAttachment());
         btnSend.setOnClickListener(v -> sendQuestion(etInput.getText().toString().trim()));
 

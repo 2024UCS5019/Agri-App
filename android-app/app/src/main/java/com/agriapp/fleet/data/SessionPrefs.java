@@ -14,8 +14,19 @@ public class SessionPrefs {
     private static final String KEY_DARK = "dark_mode";
     private static final String KEY_LANG = "language";
     private static final String KEY_SERVICE_NAME = "service_name";
+    private static final String KEY_SERVICE_TAGLINE = "service_tagline";
+    private static final String KEY_HELPLINE = "helpline_phone";
+    private static final String KEY_BASE_LOCATION = "base_location";
+    private static final String KEY_GSTIN = "agri_gstin";
+    private static final String KEY_THANK_NOTE = "thank_you_note";
     private static final String KEY_TRACTOR_MODEL = "tractor_model";
     private static final String KEY_TRACTOR_REG = "tractor_reg";
+    private static final String KEY_ASSIGNED_DRIVER = "assigned_driver";
+    private static final String KEY_MACHINE_STATUS = "machine_status";
+    private static final String KEY_DEFAULT_RATE = "default_hourly_rate";
+    private static final String KEY_DEFAULT_IMPLEMENT = "default_implement";
+    private static final String KEY_INVOICE_PREFIX = "invoice_prefix";
+    private static final String KEY_AUDIO_ALERT = "audio_alert_enabled";
 
     private final SharedPreferences prefs;
 
@@ -174,5 +185,79 @@ public class SessionPrefs {
 
     public void setTractorConfig(String model, String reg) {
         prefs.edit().putString(KEY_TRACTOR_MODEL, model).putString(KEY_TRACTOR_REG, reg).apply();
+    }
+
+    public String getAssignedDriver() {
+        return prefs.getString(KEY_ASSIGNED_DRIVER, "");
+    }
+
+    public String getMachineStatus() {
+        return prefs.getString(KEY_MACHINE_STATUS, "Active");
+    }
+
+    public void setTractorFleetFull(String reg, String model, String driver, String status) {
+        prefs.edit()
+                .putString(KEY_TRACTOR_REG, reg)
+                .putString(KEY_TRACTOR_MODEL, model)
+                .putString(KEY_ASSIGNED_DRIVER, driver)
+                .putString(KEY_MACHINE_STATUS, status)
+                .apply();
+    }
+
+    public String getServiceTagline() {
+        return prefs.getString(KEY_SERVICE_TAGLINE, "Agricultural Machinery, Cultivation & Harvest Operations");
+    }
+
+    public String getHelplinePhone() {
+        return prefs.getString(KEY_HELPLINE, "");
+    }
+
+    public String getBaseLocation() {
+        return prefs.getString(KEY_BASE_LOCATION, "");
+    }
+
+    public String getGstin() {
+        return prefs.getString(KEY_GSTIN, "");
+    }
+
+    public String getThankYouNote() {
+        return prefs.getString(KEY_THANK_NOTE, "Thank you for partnering with our Tractor Fleet! Official digital invoice and field service record.");
+    }
+
+    public void setBranding(String serviceName, String tagline, String helpline, String location, String gstin, String thankNote) {
+        prefs.edit()
+                .putString(KEY_SERVICE_NAME, serviceName)
+                .putString(KEY_SERVICE_TAGLINE, tagline)
+                .putString(KEY_HELPLINE, helpline)
+                .putString(KEY_BASE_LOCATION, location)
+                .putString(KEY_GSTIN, gstin)
+                .putString(KEY_THANK_NOTE, thankNote)
+                .apply();
+    }
+
+    public int getDefaultRate() {
+        return prefs.getInt(KEY_DEFAULT_RATE, 900);
+    }
+
+    public String getDefaultImplement() {
+        return prefs.getString(KEY_DEFAULT_IMPLEMENT, "Rotavator");
+    }
+
+    public String getInvoicePrefix() {
+        String p = prefs.getString(KEY_INVOICE_PREFIX, "INV-");
+        return (p == null || p.trim().isEmpty()) ? "INV-" : p.trim();
+    }
+
+    public boolean isAudioAlertEnabled() {
+        return prefs.getBoolean(KEY_AUDIO_ALERT, true);
+    }
+
+    public void setBillingDefaults(int rate, String implementName, String prefix, boolean audioAlert) {
+        prefs.edit()
+                .putInt(KEY_DEFAULT_RATE, Math.max(100, rate))
+                .putString(KEY_DEFAULT_IMPLEMENT, implementName)
+                .putString(KEY_INVOICE_PREFIX, (prefix == null || prefix.trim().isEmpty()) ? "INV-" : prefix.trim())
+                .putBoolean(KEY_AUDIO_ALERT, audioAlert)
+                .apply();
     }
 }

@@ -85,6 +85,9 @@ public class WorkHistoryFragment extends Fragment {
         String driverFilter = (user != null && !user.isOwner()) ? user.name : null;
         allBills = AgriLocalDb.getInstance(requireContext()).getBills(driverFilter);
         applyFilter();
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).refreshMenuLabelsAndCounts();
+        }
     }
 
     private void updateFilterButtons() {
