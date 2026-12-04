@@ -264,7 +264,6 @@ public class AgriCloudSync {
         }
         return sb.length() > 0 ? sb.toString() : "Operator";
     }
-    }
 
     // ── SAVE BILL (Offline SQLite immediately + background Cloud Sync) ──
     public static void saveOrUpdateBill(Context ctx, Models.Bill bill, boolean isUpdate, SyncCallback cb) {
